@@ -131,6 +131,14 @@ public class MainTeleOP extends LinearOpMode {
                 flowerPickerB.setPosition(1-up);
            }
 
+            // Manual relocalization points
+            if (gamepad1.dpadLeftWasPressed()) {
+                follower.setPose(new Pose(12, 12, Math.toRadians(90))); // Replace with the actual position (by flower close to operators?)
+            }
+            if (gamepad1.dpadRightWasPressed()) {
+                follower.setPose(new Pose(12, 12, Math.toRadians(90))); // Replace with the actual position (in corner by garden?)
+            }
+
             // Update follower for field centric driving and SOTM
             ManualDrive.driveOrHold(follower, powers);
             follower.update();
