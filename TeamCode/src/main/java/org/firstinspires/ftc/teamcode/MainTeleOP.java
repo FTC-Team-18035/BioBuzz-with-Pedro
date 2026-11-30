@@ -15,6 +15,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.Servo;
 
+import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 @TeleOp
@@ -22,6 +23,7 @@ public class MainTeleOP extends LinearOpMode {
     private boolean flowerPickerState = false; // True = down, false = up
     private double down = .2487;
     private double up = .6685;
+    double intakeCurrentPeak = 0;
 
 
     private Turret turret;
@@ -115,6 +117,8 @@ public class MainTeleOP extends LinearOpMode {
             if (gamepad1.right_trigger_pressed) {
                 intake.setPower(1);
                 feeder.setPower(1);
+                // TODO determine optimal intake to feeder speed for controlled intake when storage is necesary
+                // feeder.setPower(gamepad1.right_trigger);  // alternative variable speed feeder mapped to trigger value
             }
             else {
                 intake.setPower(0);
@@ -139,6 +143,11 @@ public class MainTeleOP extends LinearOpMode {
                 follower.setPose(new Pose(12, 12, Math.toRadians(90))); // Replace with the actual position (in corner by garden?)
             }
 
+            // measure intake current draw for display
+            double intakeCurrent = intake.getCurrent(CurrentUnit.AMPS);
+            if (intakeCurrent > intakeCurrentPeak){ intakeCurrentPeak = intakeCurrent;}
+
+
             // Update follower for field centric driving and SOTM
             ManualDrive.driveOrHold(follower, powers);
             follower.update();
@@ -151,6 +160,7 @@ public class MainTeleOP extends LinearOpMode {
             telemetry.addData("target y", ry);
             telemetry.addData("heading", heading);
             telemetry.addData("velocity",vx);
+            telemetry.addData("peak intake draw", intakeCurrentPeak);
             telemetry.update();
         }
     }

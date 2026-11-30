@@ -240,6 +240,7 @@ public class Turret {
         telemetry.addData( "next X", nextX);
         telemetry.addData( "next Y", nextY);
         telemetry.addData( "next Heading", nextHeading);
+        telemetry.addData("hive",ty);
         telemetry.addData("launch velocity multiplier", launchVelocityMultiplier);
 
     }
