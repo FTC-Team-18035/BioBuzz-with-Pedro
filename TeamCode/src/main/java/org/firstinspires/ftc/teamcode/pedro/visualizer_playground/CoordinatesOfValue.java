@@ -24,16 +24,15 @@ public class CoordinatesOfValue {
 
     // PickFlowerA
     public static double PICKFLOWERA_X = 17;// TODO - This is a high value until tuned for safe flowerPicker extension and will need tuned
-
     public static double PICKFLOWERA_Y = 47;
     public static double PICKFLOWERA_HEADING = 180;
 
-    // ShootA Pose
+    // ShootB Pose
     public static double SHOOTB_X = 58;
     public static double SHOOTB_Y = 127;
     public static double SHOOTB_HEADING = 90.0;
 
-    // AlignFlowerA
+    // AlignFlowerB
     public static double ALIGNFLOWERB_X = 47;
     public static double ALIGNFLOWERB_Y = 132;   // TODO - This is a low value until tuned for safe flowerPicker extension and will need tuned
     public static double ALIGNFLOWERB_HEADING = 90;
