@@ -18,8 +18,8 @@ public class Turret {
     public double tby = 92; //cm The distance from the field wall to the second hive along the y axis
     public double centerline = 72; //cm The center of the field, where the turret should switch its target to the other side's hive
 
-    public double hoodServoMax = .7762; //
-    public double hoodServoMin = .5; //
+    public double hoodServoMax = .4351; //
+    public double hoodServoMin = .344; //
     public double shooterMinAngle = 5; // degrees, minimum launch angle from horizontal
     public double shooterMaxAngle = 25; // degrees, maximum launch angle from horizontal
     public double turretSecondsPerDegree = 0.00183333; // Used for predictive tracking based on how long turret adjustment will take
