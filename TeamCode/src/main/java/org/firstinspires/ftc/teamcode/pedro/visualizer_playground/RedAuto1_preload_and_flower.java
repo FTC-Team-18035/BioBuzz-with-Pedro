@@ -94,8 +94,10 @@ public class RedAuto1_preload_and_flower extends OpMode {
                     feeder.setPower(1);
                     }),
                 waitMs(preloadShootTime),  // waits for all balls to exit
-                instant(() -> turret.stopFlywheel()),  // shuts down flywheel to save battery power
-
+                instant(() -> {
+                        turret.stopFlywheel(); // shuts down flywheel to save battery power
+                       feeder.setPower(0);
+                        }),
                 follow(follower, shootA_alignFlowerA()),
                 // lower flower picker
                 instant(() -> {
