@@ -94,35 +94,39 @@ public class RedAuto1_preload_and_flower extends OpMode {
                     feeder.setPower(1);
                     }),
                 waitMs(preloadShootTime),  // waits for all balls to exit
+                stopShooter(), // This helper command does the same as below
+                /*
                 instant(() -> {
                         turret.stopFlywheel(); // shuts down flywheel to save battery power
                        feeder.setPower(0);
                         }),
+                */
                 follow(follower, shootA_alignFlowerA()),
                 // lower flower picker
+                lowerFlowerPicker(),  // This helper command does the same as below
+                /*
                 instant(() -> {
                     flowerPickerA.setPosition(down);
                     flowerPickerB.setPosition(1-down);
                     }),
+                */
                 waitMs(flowerPickTime),
                 instant(() -> {
                     intake.setPower(1);
                     feeder.setPower(1);
                     }),
-
+                // move to pick
                 follow(follower, alignFlowerA_pickFlowerA()),
-                // engage flower picker for collection
+                // engage intake for collection and pause to complete
                 waitMs(moveFlowerPicker),
+                // stop collecting
                 instant(() -> {
                     intake.setPower(0);
                     feeder.setPower(0);
                     }),
-
+                // move away from flower, raise and pause
                 follow(follower, pickFlowerA_alignFlowerA()),
-                instant(() -> {
-                    flowerPickerA.setPosition(up);
-                    flowerPickerB.setPosition(1-up);}),
-                //
+                raiseFlowerPicker(),
                 waitMs(moveFlowerPicker),
 
 
@@ -133,10 +137,7 @@ public class RedAuto1_preload_and_flower extends OpMode {
                     feeder.setPower(1);
                 }),
                 waitMs(preloadShootTime),               // waits for all balls to exit
-                instant(() -> {
-                    turret.stopFlywheel();   // shuts down flywheel to save battery power
-                    feeder.setPower(0);
-                })    // shuts down feeder to end routine
+                stopShooter()    // shuts down feeder and flywheel to end routine
 
                 // end of autonomous actions
         );
@@ -148,8 +149,21 @@ public class RedAuto1_preload_and_flower extends OpMode {
      */
     public Command lowerFlowerPicker(){
         return parallel(
-        instant(()->{flowerPickerA.setPosition(down);}),
-        instant(()->{flowerPickerB.setPosition(1-down);})
+            instant(()->flowerPickerA.setPosition(down)),
+            instant(()->flowerPickerB.setPosition(1-down))
+        );
+    }
+    public Command raiseFlowerPicker(){
+        return parallel(
+                instant(()->flowerPickerA.setPosition(up)),
+                instant(()->flowerPickerB.setPosition(1-up))
+        );
+    }
+
+    public Command stopShooter(){
+        return parallel(
+            instant(()->turret.stopFlywheel()),
+            instant(()->feeder.setPower(0))
         );
     }
 
