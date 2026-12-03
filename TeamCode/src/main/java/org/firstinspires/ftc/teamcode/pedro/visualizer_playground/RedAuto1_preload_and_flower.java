@@ -31,6 +31,7 @@ import com.pedropathing.ivy.Scheduler;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.Servo;
@@ -163,7 +164,8 @@ public class RedAuto1_preload_and_flower extends OpMode {
     public Command stopShooter(){
         return parallel(
             instant(()->turret.stopFlywheel()),
-            instant(()->feeder.setPower(0))
+            instant(()->feeder.setPower(0)),
+            instant(()->intake.setPower(0))
         );
     }
 
@@ -189,11 +191,11 @@ public class RedAuto1_preload_and_flower extends OpMode {
         intake.setPower(0);
         feeder.setPower(0);
         flowerPickerA.setPosition(up);
-        flowerPickerB.setPosition(up);
+        flowerPickerB.setPosition(1-up);
     }
 
     public void start() {
-
+        StoredData.autoWasRun = true;
         schedule(autoRoutine());
     }
 
@@ -214,14 +216,7 @@ public class RedAuto1_preload_and_flower extends OpMode {
 
         telemetry.update();
 
-    }
-
-    public void stop() {
-        intake.setPower(0);
-        feeder.setPower(0);
-        // Store final follower pose to be read in teleOp and toggle opmode tracker
         StoredData.lastAutoPose = follower.pose();
-        StoredData.autoWasRun = true;
     }
 
 
