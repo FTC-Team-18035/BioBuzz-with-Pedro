@@ -62,6 +62,7 @@ public class RedAuto1_preload_and_flower extends OpMode {
      * These are public static to be able to change via FTC Dashboard
      */
     public static double preloadShootTime = 500; // ms delay of auto routine to shoot preload
+    public static double waitForFlywheel = 2000; // ms delay of auto routine to shoot preload
     public static double flowerPickTime = 1000; // ms delay of auto routine to pick flower
     public static double moveFlowerPicker = 200; // ms delay of auto routine to lower/raise flowerpicker
 
@@ -70,17 +71,17 @@ public class RedAuto1_preload_and_flower extends OpMode {
      */
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
-    // StartA position is touching the wall and aimed at the Red Hive
+    // StartA position is touching the wall and aimed/centered at the hiveA
     private final Pose startA = poseFactory.of(STARTA_X, STARTA_Y, STARTA_HEADING);
     // Move away from wall and prepare to shoot preload
     private final Pose shootA = poseFactory.of(SHOOTA_X, SHOOTA_Y, SHOOTA_HEADING);
-    // Proceed to flower picker in an arc
+    // Proceed to flowerA in an arc
     private final Pose alignFlowerA = poseFactory.of(ALIGNFLOWERA_X, ALIGNFLOWERA_Y, ALIGNFLOWERA_HEADING);
     private final Pose point2Control1 = poseFactory.of(58, 36, 0);
     private final Pose point2Control2 = poseFactory.of(39, 47, 0);
-    // Proceed to Flower after picker/intake engaged
+    // Proceed to flowerA after picker/intake engaged
     private final Pose pickFlowerA = poseFactory.of(PICKFLOWERA_X, PICKFLOWERA_Y, PICKFLOWERA_HEADING);
-    // Return to shooting position in front of Hive
+    // Return to shooting position in front of hiveA
     private final Pose shootSecondTime = poseFactory.of(SHOOTA_X, SHOOTA_Y, SHOOTA_HEADING);
 
 
@@ -92,25 +93,19 @@ public class RedAuto1_preload_and_flower extends OpMode {
                 // shooting actions here - these are written as Commands instead of our normal JAVA
                 instant(() -> {
                     turret.target(SHOOTA_X, SHOOTA_Y, SHOOTA_HEADING, 0);
+                }),
+                waitMs(waitForFlywheel), // wait for flywheel spinup
+                instant(()-> {
                     feeder.setPower(1);
-                    }),
+                    intake.setPower(1);
+                }),
                 waitMs(preloadShootTime),  // waits for all balls to exit
-                stopShooter(), // This helper command does the same as below
-                /*
-                instant(() -> {
-                        turret.stopFlywheel(); // shuts down flywheel to save battery power
-                       feeder.setPower(0);
-                        }),
-                */
+                stopShooter(),
+
                 follow(follower, shootA_alignFlowerA()),
                 // lower flower picker
-                lowerFlowerPicker(),  // This helper command does the same as below
-                /*
-                instant(() -> {
-                    flowerPickerA.setPosition(down);
-                    flowerPickerB.setPosition(1-down);
-                    }),
-                */
+                lowerFlowerPicker(),
+
                 waitMs(flowerPickTime),
                 instant(() -> {
                     intake.setPower(1);
@@ -135,9 +130,13 @@ public class RedAuto1_preload_and_flower extends OpMode {
                 // shooting actions again
                 instant(() -> {
                     turret.target(SHOOTA_X, SHOOTA_Y, SHOOTA_HEADING, 0);
-                    feeder.setPower(1);
                 }),
-                waitMs(preloadShootTime),               // waits for all balls to exit
+                waitMs(waitForFlywheel),  // wait for flywheel spinup
+                instant(()-> {
+                    feeder.setPower(1);
+                    intake.setPower(1);
+                }),
+                waitMs(preloadShootTime), // waits for all balls to exit
                 stopShooter()    // shuts down feeder and flywheel to end routine
 
                 // end of autonomous actions
