@@ -30,8 +30,9 @@ public class Turret {
     private double absAngle;
     private double launchVelocity;
     private double launchAngle;
-    private double targetAngle;
+    public double targetAngle;
     private double azimuth;
+    public double servoPosition;
     private double difference;
 
     private ElapsedTime loopTime;
@@ -41,6 +42,7 @@ public class Turret {
     private double lastY = 0;
     private double lastHeading = 0;
     private double lastAzimuth = 0;
+    public boolean runWraparound = false;
 
     private double deltaT;
     public double nextX;
@@ -138,7 +140,7 @@ public class Turret {
         setHoodAngle(launchAngle); // Runs the hood servos to the calculated launch angle
 
         launchVelocityMultiplier = (((distance - minDistance) / (maxDistance - minDistance)) * ((maxVelocityMultiplier - minVelocityMultiplier))) + minVelocityMultiplier;
-        runFlywheel(launchVelocity, distance); // Runs the flywheel motors to the calculated launch velocity
+        //runFlywheel(launchVelocity, distance); // Runs the flywheel motors to the calculated launch velocity
 
 
         // Set all current values used to their last counterparts for calculations in the next loop
@@ -177,8 +179,6 @@ public class Turret {
     private void runFlywheel(double launchVelocity, double launchVelocityMultiplier) {
         /*
         The following line converts the output of the Trajectory class (cm/s) into output acceptable to the flywheel PIDF controller (ticks per second).
-        Note that because we are using a hooded shooter, the linear velocity of the pollen (launch velocity) is exactly half of the tangential
-        velocity of the flywheel due to rolling ball physics. This is already taken into account.
          */
         double launchTPS = ((launchVelocity * 28) / (7.2 * Math.PI)) * launchVelocityMultiplier;
 
@@ -192,6 +192,9 @@ public class Turret {
 
     private void setHoodAngle(double launchAngle) {
         // Maps the launch angle input to the corresponding value within the hood servos' range
+        if (launchAngle > shooterMaxAngle) {launchAngle = shooterMaxAngle;}
+        if (launchAngle < shooterMinAngle) {launchAngle = shooterMinAngle;}
+
         hoodServoSetpoint = ((launchAngle - shooterMinAngle) / (shooterMaxAngle - shooterMinAngle)) * (hoodServoMax - hoodServoMin) + hoodServoMin;
 
         // Sets both hood servos to the calculated position
@@ -201,16 +204,28 @@ public class Turret {
 
     private void setAzimuthAngle(double targetAngle) {
         if (targetAngle >= 360) {
-            targetAngle = 180; // Wrap around if the angle exceeds 360 degrees using a waypoint
+            runWraparound = true;
+            targetAngle = targetAngle - 360;
         } else if (targetAngle <= 0) {
-            targetAngle = 180; // Wrap around if the angle is negative using a waypoint
+            runWraparound = true;
+            targetAngle = targetAngle + 360;
         }
 
-        double servoPosition = targetAngle / 360; // Convert angle (degrees) to servo position (0 to 1)
+        if (runWraparound) {
+            servoPosition = .5;
 
-        // Set servo positions
-        turretAzimuthA.setPosition(servoPosition);
-        turretAzimuthB.setPosition(servoPosition);
+            turretAzimuthA.setPosition(servoPosition);
+            turretAzimuthB.setPosition(servoPosition);
+
+            runWraparound = false;
+        }
+
+        else {
+            servoPosition = targetAngle / 360; // Convert angle (degrees) to servo position (0 to 1)
+
+            turretAzimuthA.setPosition(servoPosition);
+            turretAzimuthB.setPosition(servoPosition);
+        }
     }
 
     public double checkAzimuthAngle(double tolerance) {
