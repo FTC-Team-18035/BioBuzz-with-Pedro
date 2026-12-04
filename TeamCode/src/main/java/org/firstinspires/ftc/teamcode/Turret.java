@@ -9,7 +9,6 @@ import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
-import org.firstinspires.ftc.robotcore.external.State;
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 
 @Config
@@ -44,6 +43,8 @@ public class Turret {
     private double lastHeading = 0;
     private double lastAzimuth = 0;
     public boolean wraparound = false;
+    public double wraparoundTolerance = 20; // degrees from 180 degrees for the return-to-tracking transition
+    private double desiredTargetAngle;
     private double deltaT;
     public double nextX;
     public double nextY;
@@ -52,8 +53,8 @@ public class Turret {
     public double lastVelocity = 0;
     private DcMotorEx flywheelA;
     private DcMotorEx flywheelB;
-    public static Servo turretAzimuthA;
-    public static Servo turretAzimuthB;
+    public Servo turretAzimuthA;
+    public Servo turretAzimuthB;
     public Servo shooterAngleA;
     public Servo shooterAngleB;
     public AnalogInput azimuthEncoder;
@@ -70,27 +71,11 @@ public class Turret {
     public static double maxVelocityMultiplier = 3;
 
     public enum turretState {
-        TRACKING {
-            public void turretTrack(double targetAngle) {
-                servoPosition = targetAngle / 360; // Convert angle (degrees) to servo position (0 to 1)
-
-                turretAzimuthA.setPosition(servoPosition);
-                turretAzimuthB.setPosition(servoPosition);
-            }
-        },
-        WRAPPING {
-            public void turretWrap(double azimuth) {
-                servoPosition = .5;
-
-                turretAzimuthA.setPosition(servoPosition);
-                turretAzimuthB.setPosition(servoPosition);
-
-                if (azimuth <= .1){
-                    turretState currentState = turretState.TRACKING;
-                }
-            }
-        }
+        TRACKING,
+        WRAPPING
     }
+
+    private turretState currentState = turretState.TRACKING;
 
     private Telemetry telemetry;
 
@@ -129,7 +114,7 @@ public class Turret {
         shooterAngleA.setPosition(.5);
         shooterAngleB.setPosition(.5);
 
-        turretState currentState = turretState.TRACKING;
+        currentState = turretState.TRACKING;
     }
 
     public void target(double rx, double ry, double heading, double vx) {
@@ -165,7 +150,7 @@ public class Turret {
         setHoodAngle(launchAngle); // Runs the hood servos to the calculated launch angle
 
         launchVelocityMultiplier = (((distance - minDistance) / (maxDistance - minDistance)) * ((maxVelocityMultiplier - minVelocityMultiplier))) + minVelocityMultiplier;
-        //runFlywheel(launchVelocity, distance); // Runs the flywheel motors to the calculated launch velocity
+        runFlywheel(launchVelocity, distance); // Runs the flywheel motors to the calculated launch velocity
 
 
         // Set all current values used to their last counterparts for calculations in the next loop
@@ -225,16 +210,41 @@ public class Turret {
         shooterAngleB.setPosition(hoodServoSetpoint);
     }
 
-    public void setAzimuthAngle(double targetAngle) {
-        if (targetAngle >= 360) {
-            turretState currentState = turretState.WRAPPING;
+    public void setAzimuthAngle(double requestedTargetAngle) {
+        desiredTargetAngle = normalizeAngle(requestedTargetAngle);
+
+        if (currentState == turretState.TRACKING
+                && (requestedTargetAngle >= 360 || requestedTargetAngle < 0)) {
+            wraparound = true;
+            currentState = turretState.WRAPPING;
         }
-        else if (targetAngle < 0) {
-            turretState currentState = turretState.WRAPPING;
+
+        if (currentState == turretState.WRAPPING) {
+            // Move through the middle instead of jumping between servo positions 0 and 1.
+            servoPosition = 0.5;
+            turretAzimuthA.setPosition(servoPosition);
+            turretAzimuthB.setPosition(servoPosition);
+
+            if (Math.abs(normalizeAngle(azimuth) - 180) <= wraparoundTolerance) {
+                wraparound = false;
+                currentState = turretState.TRACKING;
+            }
+        } else {
+            // Standard tracking uses the continuous 0-to-1 servo range.
+            servoPosition = desiredTargetAngle / 360.0;
+            turretAzimuthA.setPosition(servoPosition);
+            turretAzimuthB.setPosition(servoPosition);
         }
-        else {
-            turretState currentState = turretState.TRACKING;
+
+        targetAngle = desiredTargetAngle;
+    }
+
+    private double normalizeAngle(double angle) {
+        angle %= 360.0;
+        if (angle < 0) {
+            angle += 360.0;
         }
+        return angle;
     }
 
     public double checkAzimuthAngle(double tolerance) {

@@ -98,38 +98,41 @@ public class MainTeleOP extends LinearOpMode {
            }
 
             // Handle feeder
-            if (gamepad1.left_trigger_pressed) {
+            if (gamepad1.right_trigger_pressed) {
                 feeder.setPower(1);
+            }
+            else if (gamepad1.right_bumper) {
+                feeder.setPower(.5);
+            }
+            else if (gamepad1.left_trigger_pressed) {
+                feeder.setPower(-1);
             }
             else {
                 feeder.setPower(0);
             }
 
             // Handle intake
-            if (gamepad1.left_bumper) {
-                intake.setPower(1);
-            }
-            else {
-                intake.setPower(0);
-            }
-
-            // Handle intake and feeder simultaneously
             if (gamepad1.right_trigger_pressed) {
                 intake.setPower(1);
-                feeder.setPower(1);
-                // TODO determine optimal intake to feeder speed for controlled intake when storage is necesary
-                // feeder.setPower(gamepad1.right_trigger);  // alternative variable speed feeder mapped to trigger value
+            }
+            else if (gamepad1.right_bumper) {
+                intake.setPower(1);
+            }
+            else if (gamepad1.left_trigger_pressed) {
+                intake.setPower(-1);
+            }
+            else if (gamepad1.left_bumper) {
+                intake.setPower(-1);
             }
             else {
                 intake.setPower(0);
-                feeder.setPower(0);
             }
 
             //Update flower picker position
-           if (flowerPickerState) {
+            if (flowerPickerState) {
                flowerPickerA.setPosition(down);
                flowerPickerB.setPosition(1-down);
-           }
+            }
             else {
                 flowerPickerA.setPosition(up);
                 flowerPickerB.setPosition(1-up);
