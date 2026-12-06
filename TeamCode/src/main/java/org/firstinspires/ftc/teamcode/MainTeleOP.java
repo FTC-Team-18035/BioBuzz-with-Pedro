@@ -58,7 +58,7 @@ public class MainTeleOP extends LinearOpMode {
         if (StoredData.autoWasRun) {
             follower.setPose(StoredData.lastAutoPose); // use last pose of Auto to set starting position
         } else{
-            follower.setPose(new Pose(STARTA_X, STARTA_Y, STARTA_HEADING)); // Set robot's starting pose on field TODO: Make automatic using Limelight
+            follower.setPose(new Pose(56, 6, Math.toRadians(90))); // Set robot's starting pose on field
         }
 
         turret.initialize(); // Zero the turret and hood
@@ -140,10 +140,7 @@ public class MainTeleOP extends LinearOpMode {
 
             // Manual relocalization points
             if (gamepad1.dpadLeftWasPressed()) {
-                follower.setPose(new Pose(12, 12, Math.toRadians(90))); // Replace with the actual position (by flower close to operators?)
-            }
-            if (gamepad1.dpadRightWasPressed()) {
-                follower.setPose(new Pose(12, 12, Math.toRadians(90))); // Replace with the actual position (in corner by garden?)
+                follower.setPose(new Pose(6.5, 56, 0)); // Replace with the actual position (by flower close to operators facing hive)
             }
 
             // measure intake current draw for display

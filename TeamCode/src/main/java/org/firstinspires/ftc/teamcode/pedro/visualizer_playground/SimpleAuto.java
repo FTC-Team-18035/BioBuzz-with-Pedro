@@ -82,6 +82,10 @@ public class SimpleAuto extends OpMode {
     // Return to shooting position in front of Hive
     private final Pose shootSecondTime = poseFactory.of(SHOOTA_X, SHOOTA_Y, SHOOTA_HEADING);
 
+    private final Pose parkBack = poseFactory.of(12, 101, Math.toRadians(90));
+    private final Pose parkBackWaypoint = poseFactory.of(24, 12, Math.toRadians(90));
+
+
 
     // Autonomous routine command sequence
     public Command autoRoutine() {
@@ -98,7 +102,9 @@ public class SimpleAuto extends OpMode {
                     intake.setPower(1);
                 }),
                 waitMs(preloadShootTime),  // waits for all balls to exit
-                stopShooter() // This helper command does the same as below
+                stopShooter(), // This helper command does the same as below
+                //Park
+                follow(follower, shootA_parkBack())
 
                 // end of autonomous actions
         );
@@ -201,6 +207,14 @@ public class SimpleAuto extends OpMode {
 
     public Path alignFlowerA_shootSecondTime() {   // return to score in hiveA
         return Paths.line(alignFlowerA, shootSecondTime).linear(alignFlowerA, shootSecondTime);
+    }
+
+    public Path shootA_parkBackWaypoint() {
+        return Paths.line(shootA, parkBackWaypoint).linear(shootA, parkBackWaypoint);
+    }
+
+    public Path shootA_parkBack() {
+        return Paths.line(parkBackWaypoint, parkBack).linear(parkBackWaypoint, parkBack);
     }
 }
 

@@ -8,11 +8,10 @@ and measuring the distance the pollen traveled, but this is more fun.
  */
 public class Trajectory {
     public static double CalculateVelocity(double targetDistance) {
-            targetDistance = targetDistance + 0; // TODO: Change this value to offset over or under shooting
 
             double g = -980.0; // cm/s^2 magnitude of acceleration due to gravity
 
-            double hiveHeight = 152; // cm, target final height in hive
+            double hiveHeight = 140; // cm, target final height in hive
 
             double m = -0.8; // The SLOPE with which an artifact will enter the goal with. NOT AN ANGLE
 
@@ -24,15 +23,14 @@ public class Trajectory {
 
             double rawLaunchVelocity = ((1.0 / Math.cos(rawLaunchAngle)) * (Math.sqrt(g / (2.0 * a))));  //The launch velocity in cm/s
 
-            return rawLaunchVelocity; 
+            return rawLaunchVelocity;
         }
 
         public static double CalculateAngle(double targetDistance) {
-            targetDistance = targetDistance + 0; // TODO: Change this value to offset over or under shooting
 
             double g = -980.0; // cm/s^2 magnitude of acceleration due to gravity
 
-            double hiveHeight = 152; // cm, target final height in hive
+            double hiveHeight = 140; // cm, target final height in hive
 
             double m = -0.8; // The SLOPE with which an artifact will enter the goal with. NOT AN ANGLE
 
