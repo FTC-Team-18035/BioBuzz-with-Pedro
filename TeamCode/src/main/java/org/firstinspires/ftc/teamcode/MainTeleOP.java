@@ -81,8 +81,10 @@ public class MainTeleOP extends LinearOpMode {
             double ry = follower.localizer.pose().y();
             double heading = Math.toDegrees(follower.localizer.pose().heading());
             double vx = follower.localizer.velocity().vx;
+            double vy = follower.localizer.velocity().vy;
+            double vHeading = follower.localizer.velocity().omega;
 
-            turret.target(rx, ry, heading, vx); // Calculate turret angle for SOTM (pre-compensated for translational velocity)
+            turret.target(rx, ry, heading, vx, vy, vHeading); // Calculate turret angle for SOTM (pre-compensated for translational velocity)
 
             // Calculate drive powers for field centric control based on joystick input and robot heading, using Pedro's field centric driving
             DrivePowers powers = ManualDrive.fieldCentric(

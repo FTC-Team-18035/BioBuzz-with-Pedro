@@ -47,8 +47,12 @@ public class Turret {
     public double nextX;
     public double nextY;
     public double nextHeading;
-    public double nextVelocity;
-    public double lastVelocity = 0;
+    public double nextVX;
+    public double nextVY;
+    public double vPerp;
+    public double lastVX = 0;
+    public double lastVY = 0;
+    public double lastVHeading = 0;
     private DcMotorEx flywheelA;
     private DcMotorEx flywheelB;
     public Servo turretAzimuthA;
@@ -116,7 +120,7 @@ public class Turret {
         currentState = turretState.TRACKING;
     }
 
-    public void target(double rx, double ry, double heading, double vx) {
+    public void target(double rx, double ry, double heading, double vx, double vy, double vHeading) {
         // Get all current system states for predictive tracking
         lastTime = currentTime;
         currentTime = loopTime.seconds();
@@ -124,7 +128,7 @@ public class Turret {
         azimuth = convertEncoder(azimuthEncoder.getVoltage());
 
         // Predict the robot's next pose
-        getNextPose(lastX, lastY, lastHeading, lastVelocity, lastAzimuth, rx, ry, heading, vx, azimuth, deltaT);
+        getNextPose(lastX, lastY, lastHeading, lastVX, lastVY, lastVHeading, lastAzimuth, rx, ry, heading, vx, vy, vHeading, azimuth, deltaT);
 
         // Figure out which hive to target based on the robot's position
         if (nextY <= centerline) {
@@ -146,8 +150,11 @@ public class Turret {
         launchVelocity = Trajectory.CalculateVelocity(distance);
         launchAngle = Trajectory.CalculateAngle(distance);
 
-        // Calculate the aim offset based on the robot's translational velocity
-        double velocityOffset = Math.atan(nextVelocity / (launchVelocity * Math.cos(Math.toRadians(launchAngle))));
+        // Calculate the robot's velocity perpendicular to its next shot
+        vPerp = Math.cos(Math.toRadians(absAngle))*Math.sqrt(Math.pow(nextVX, 2)+Math.pow(nextVY, 2));
+
+        // Calculate the aim offset based on the robot's translational velocity perpendicular to the shot
+        double velocityOffset = Math.atan(vPerp / (launchVelocity * Math.cos(Math.toRadians(launchAngle))));
 
         // Adjust the target angle based on the velocity offset
         targetAngle += Math.toDegrees(velocityOffset);
@@ -169,12 +176,14 @@ public class Turret {
         lastX = rx;
         lastY = ry;
         lastHeading = heading;
-        lastVelocity = vx;
+        lastVX = vx;
+        lastVY = vy;
+        lastVHeading = vHeading;
         lastAzimuth = azimuth;
         lastTargetAngle = normalizeAngle(targetAngle);
     }
 
-    private void getNextPose(double lastX, double lastY, double lastHeading, double lastVelocity, double lastAzimuth, double x, double y, double heading, double velocity, double azimuth, double deltaT) {
+    private void getNextPose(double lastX, double lastY, double lastHeading, double lastVX, double lastVY, double lastVHeading, double lastAzimuth, double x, double y, double heading, double vx, double vy, double vHeading, double azimuth, double deltaT) {
 
         /*
         This method uses the "last" and "current" robot poses and X velocities to predict what the robot's position and velocity is going to be the next loop, to
@@ -186,10 +195,12 @@ public class Turret {
         turretTimeToGoal = Math.abs(azimuth-lastAzimuth)*turretSecondsPerDegree*2;
 
         // Use the turret's last time to goal to figure out the next pose that far into the future
-        nextX = (((x-lastX)/deltaT)*turretTimeToGoal) + x;
-        nextY = (((y-lastY)/deltaT)*turretTimeToGoal) + y;
-        nextHeading = (((heading-lastHeading)/deltaT)*turretTimeToGoal) + heading;
-        nextVelocity = (((velocity-lastVelocity)/deltaT)*turretTimeToGoal) + velocity;
+        nextX = x + (vx)*turretTimeToGoal + (.5)*((vx-lastVX)/deltaT)*Math.pow(turretTimeToGoal, 2);
+        nextY = x + (vy)*turretTimeToGoal + (.5)*((vy-lastVY)/deltaT)*Math.pow(turretTimeToGoal, 2);
+        nextHeading = heading + (vHeading)*turretTimeToGoal + (.5)*((vHeading-lastVHeading)/deltaT)*Math.pow(turretTimeToGoal, 2);
+
+        nextVX = vx + ((vx-lastVX)/deltaT)*turretTimeToGoal;
+        nextVY = vy + ((vy-lastVY)/deltaT)*turretTimeToGoal;
     }
 
     private double convertEncoder(double encoderValue) {

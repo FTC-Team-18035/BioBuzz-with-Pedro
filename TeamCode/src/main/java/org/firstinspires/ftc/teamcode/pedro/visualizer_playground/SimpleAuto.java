@@ -94,7 +94,7 @@ public class SimpleAuto extends OpMode {
 
                 // shooting actions here - these are written as Commands instead of our normal JAVA
                 instant(() -> {
-                    turret.target(SHOOTA_X, SHOOTA_Y, SHOOTA_HEADING, 0);
+                    turret.target(SHOOTA_X, SHOOTA_Y, SHOOTA_HEADING, 0, 0, 0);
                 }),
                 waitMs(waitForFlywheel),  // wait for flywheel spinup
                 instant(()-> {

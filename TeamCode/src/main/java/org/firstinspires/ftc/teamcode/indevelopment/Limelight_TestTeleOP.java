@@ -108,7 +108,7 @@ public class Limelight_TestTeleOP extends LinearOpMode {
                     lastTagSeenTimeMs = System.currentTimeMillis();
                 }
 
-                turret.target(rx, ry, heading, vx); // Calculate turret angle for SOTM (pre-compensated for translational velocity)
+                //turret.target(rx, ry, heading, vx); // Calculate turret angle for SOTM (pre-compensated for translational velocity)
 
                 // Calculate drive powers for field centric control based on joystick input and robot heading, using Pedro's field centric driving
                 DrivePowers powers = ManualDrive.fieldCentric(
