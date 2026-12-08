@@ -1,0 +1,323 @@
+package org.firstinspires.ftc.teamcode.indevelopment;
+
+import com.acmerobotics.dashboard.config.Config;
+import com.arcrobotics.ftclib.controller.PIDFController;
+import com.qualcomm.robotcore.hardware.AnalogInput;
+import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.hardware.Servo;
+import com.qualcomm.robotcore.util.ElapsedTime;
+
+import org.firstinspires.ftc.robotcore.external.Telemetry;
+import org.firstinspires.ftc.teamcode.Trajectory;
+
+@Config
+public class Turret_newController {
+    public double tx = 58; //in The distance from the field wall to the hives along the x axis
+    public double tay = 49; //cm The distance from the field wall to the first hive along the y axis
+    public double tby = 95; //cm The distance from the field wall to the second hive along the y axis
+    public double centerline = 72; //cm The center of the field, where the turret should switch its target to the other side's hive
+
+    public double hoodServoMax = .4351; //
+    public double hoodServoMin = .344; //
+    public double shooterMinAngle = 5; // degrees, minimum launch angle from horizontal
+    public double shooterMaxAngle = 25; // degrees, maximum launch angle from horizontal
+    public double turretSecondsPerDegree = 0.00183333; // Used for predictive tracking based on how long turret adjustment will take
+    private double turretTimeToGoal;
+    public double hoodServoSetpoint;
+    private double ty;
+    private double distance;
+    private double absAngle;
+    private double launchVelocity;
+    private double launchAngle;
+    public double targetAngle;
+    private double azimuth;
+    public static double servoPosition;
+    private double difference;
+
+    private ElapsedTime loopTime;
+    private double lastTime = 0;
+    private double currentTime;
+    private double lastX = 0;
+    private double lastY = 0;
+    private double lastHeading = 0;
+    private double lastAzimuth = 0;
+    private double lastTargetAngle = 0;
+    private double deltaT;
+    public double nextX;
+    public double nextY;
+    public double nextHeading;
+    public double nextVelocity;
+    public double lastVelocity = 0;
+    private DcMotorEx flywheelA;
+    private DcMotorEx flywheelB;
+    public Servo turretAzimuthA;
+    public Servo turretAzimuthB;
+    public Servo shooterAngleA;
+    public Servo shooterAngleB;
+    public AnalogInput azimuthEncoder;
+    public PIDFController flywheelAController;
+    public PIDFController flywheelBController;
+
+    public double degrees;
+    public double launchVelocityMultiplier;
+
+    private double kP = 5.611;
+    private double kF = 2.3030;
+    private double kI = 0;
+    private double kD = 2.4;
+    private double minDistance = 30.48;
+    private double maxDistance = 218.44;
+    public static double minVelocityMultiplier = 2.4;
+    public static double maxVelocityMultiplier = 2.9;
+
+    public enum turretState {
+        TRACKING,
+        WRAPPINGPOS,
+        WRAPPINGNEG
+    }
+
+    private turretState currentState = turretState.TRACKING;
+
+    private Telemetry telemetry;
+
+    public Turret_newController(HardwareMap hardwareMap, Telemetry telemetry) {
+        loopTime = new ElapsedTime();
+
+        azimuthEncoder = hardwareMap.get(AnalogInput.class, "azimuthBEncoder");
+
+        flywheelA = hardwareMap.get(DcMotorEx.class, "flywheelA");
+        flywheelB = hardwareMap.get(DcMotorEx.class, "flywheelB");
+
+        // Configure shooter motors, servos, and PIDF controllers
+        flywheelA.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        flywheelB.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        flywheelA.setMode(DcMotorEx.RunMode.RUN_WITHOUT_ENCODER);
+        flywheelA.setDirection(DcMotorEx.Direction.REVERSE);
+        flywheelB.setMode(DcMotorEx.RunMode.RUN_WITHOUT_ENCODER);
+
+        flywheelAController = new PIDFController(kP, kI, kD, kF);
+        flywheelBController = new PIDFController(kP, kI, kD, kF);
+        flywheelAController.reset();
+
+        //PIDFCoefficients pidfCoefficients = new PIDFCoefficients(kP, 0, kD, kF);
+        //flywheelA.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, pidfCoefficients);
+        //flywheelB.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, pidfCoefficients);
+
+        this.turretAzimuthA = hardwareMap.get(Servo.class, "turretAzimuthA");
+        this.turretAzimuthB = hardwareMap.get(Servo.class, "turretAzimuthB");
+        this.shooterAngleA = hardwareMap.get(Servo.class, "shooterAngleA");
+        this.shooterAngleB = hardwareMap.get(Servo.class, "shooterAngleB");
+        this.telemetry = telemetry;
+    }
+
+    public void initialize() {
+        double curTargetVelocity = 0;
+        flywheelA.setPower(0);
+        flywheelB.setPower(0);
+
+        turretAzimuthA.setPosition(.5);
+        turretAzimuthB.setPosition(.5);
+
+        shooterAngleA.setPosition(.5);
+        shooterAngleB.setPosition(.5);
+
+        currentState = turretState.TRACKING;
+    }
+
+    public void target(double rx, double ry, double heading, double vx) {
+        // Get all current system states for predictive tracking
+        lastTime = currentTime;
+        currentTime = loopTime.seconds();
+        deltaT = currentTime-lastTime;
+        azimuth = convertEncoder(azimuthEncoder.getVoltage());
+
+        // Predict the robot's next pose
+        getNextPose(lastX, lastY, lastHeading, lastVelocity, lastAzimuth, rx, ry, heading, vx, azimuth, deltaT);
+
+        // Figure out which hive to target based on the robot's position
+        if (nextY <= centerline) {
+            ty = tay;
+        } else if (nextY > centerline) {
+            ty = tby;
+        }
+
+        // Calculate the distance to the correct target using the formula for distance between two points
+        distance = Math.sqrt(Math.pow((tx - nextX), 2) + Math.pow((ty - nextY), 2));
+
+        // Calculate the angle from the robot's pose to the hive
+        absAngle = Math.toDegrees(Math.atan2((ty - nextY), (tx - nextX)));
+
+        // Calculate the turret target angle relative to the chassis heading
+        targetAngle = nextHeading - absAngle + 180;
+
+        // Use the trajectory class to calculate the required launch velocity and angle to goal
+        launchVelocity = Trajectory.CalculateVelocity(distance);
+        launchAngle = Trajectory.CalculateAngle(distance);
+
+        // Calculate the aim offset based on the robot's translational velocity
+        double velocityOffset = Math.atan(nextVelocity / (launchVelocity * Math.cos(Math.toRadians(launchAngle))));
+
+        // Adjust the target angle based on the velocity offset
+        targetAngle += Math.toDegrees(velocityOffset);
+
+        // Sets the azimuth to the correct angle
+        setAzimuthAngle(targetAngle);
+
+        // Runs the hood servos to the calculated launch angle
+        setHoodAngle(launchAngle);
+
+        // Scale the launch velocity multiplier based on the robot's distance to the hive
+        launchVelocityMultiplier = (((distance - minDistance) / (maxDistance - minDistance)) * ((maxVelocityMultiplier - minVelocityMultiplier))) + minVelocityMultiplier;
+
+        // Runs the flywheel motors to the calculated launch velocity
+        runFlywheel(launchVelocity, distance);
+
+
+        // Set all current values used to their last counterparts for predictive calculations in the next loop
+        lastX = rx;
+        lastY = ry;
+        lastHeading = heading;
+        lastVelocity = vx;
+        lastAzimuth = azimuth;
+        lastTargetAngle = normalizeAngle(targetAngle);
+    }
+
+    private void getNextPose(double lastX, double lastY, double lastHeading, double lastVelocity, double lastAzimuth, double x, double y, double heading, double velocity, double azimuth, double deltaT) {
+
+        /*
+        This method uses the "last" and "current" robot poses and X velocities to predict what the robot's position and velocity is going to be the next loop, to
+        compensate for system latency (both hardware and software). It figures out the displacement over the last loop, velocity and acceleration, calculates
+        how far the turret had to move the last loop and how long that adjustment takes, then predicts that duration into the future.
+         */
+
+        // Approximate how long it took the turret to make its last adjustment, then its next, normalized to a positive number
+        turretTimeToGoal = Math.abs(azimuth-lastAzimuth)*turretSecondsPerDegree*2;
+
+        // Use the turret's last time to goal to figure out the next pose that far into the future
+        nextX = (((x-lastX)/deltaT)*turretTimeToGoal) + x;
+        nextY = (((y-lastY)/deltaT)*turretTimeToGoal) + y;
+        nextHeading = (((heading-lastHeading)/deltaT)*turretTimeToGoal) + heading;
+        nextVelocity = (((velocity-lastVelocity)/deltaT)*turretTimeToGoal) + velocity;
+    }
+
+    private double convertEncoder(double encoderValue) {
+        degrees = 360-((encoderValue/3.3)*360);
+        return degrees;
+    }
+    
+    private void runFlywheel(double launchVelocity, double launchVelocityMultiplier) {
+        /*
+        The following line converts the output of the Trajectory class (cm/s) into output acceptable to the flywheel PIDF controller (ticks per second).
+         */
+        double launchTPS = ((launchVelocity * 28) / (7.2 * Math.PI)) * launchVelocityMultiplier;
+
+        double curVelocity = flywheelA.getVelocity(); // get current flywheel velocity reading
+
+        double curPower = flywheelAController.calculate(curVelocity, launchTPS);  // Calculate power according to controller
+
+        curPower = Math.max(-1, Math.min(1, curPower)); // Clamp power to [-1, 1]
+
+        flywheelA.setPower(curPower); // send power to flywheels
+        flywheelB.setPower(curPower);
+    }
+
+    private void setHoodAngle(double launchAngle) {
+        // Maps the launch angle input to the corresponding value within the hood servos' range
+        if (launchAngle > shooterMaxAngle) {launchAngle = shooterMaxAngle;}
+        if (launchAngle < shooterMinAngle) {launchAngle = shooterMinAngle;}
+
+        hoodServoSetpoint = ((launchAngle - shooterMinAngle) / (shooterMaxAngle - shooterMinAngle)) * (hoodServoMax - hoodServoMin) + hoodServoMin;
+
+        // Sets both hood servos to the calculated position
+        shooterAngleA.setPosition(hoodServoSetpoint);
+        shooterAngleB.setPosition(hoodServoSetpoint);
+    }
+
+    public void setAzimuthAngle(double targetAngle) {
+        // Normalize the target angle to be from 0 to 360 degrees
+        targetAngle = normalizeAngle(targetAngle);
+
+        // Detect the azimuth attempting to cross the 0-360 boundary directly and override to wrap around
+        if (currentState == turretState.TRACKING && ((lastTargetAngle < targetAngle) && (lastTargetAngle >= 355))) {
+            currentState = turretState.WRAPPINGPOS;
+        }
+        if (currentState == turretState.TRACKING && ((lastTargetAngle > targetAngle) && (lastTargetAngle <= 5))) {
+            currentState = turretState.WRAPPINGNEG;
+        }
+
+        // Set the azimuth servos to 180 degrees (forcing it to take the long route) until it is within the range.
+        if (currentState == turretState.WRAPPINGPOS) {
+            servoPosition = 0.5;
+            turretAzimuthA.setPosition(servoPosition);
+            turretAzimuthB.setPosition(servoPosition);
+
+            if (azimuth <= 180) {
+                currentState = turretState.TRACKING;
+            }
+        }
+
+        if (currentState == turretState.WRAPPINGNEG) {
+            servoPosition = 0.5;
+            turretAzimuthA.setPosition(servoPosition);
+            turretAzimuthB.setPosition(servoPosition);
+
+            if (azimuth >= 180) {
+                currentState = turretState.TRACKING;
+            }
+        }
+
+        // Standard tracking uses the continuous 0-to-1 servo range.
+        if (currentState == turretState.TRACKING) {
+            servoPosition = targetAngle / 360.0;
+            turretAzimuthA.setPosition(servoPosition);
+            turretAzimuthB.setPosition(servoPosition);
+        }
+    }
+
+    private double normalizeAngle(double angle) {
+        // This comment is useless, the method is self explanatory
+        if (angle < 0) {
+            angle += 360;
+        }
+
+        if (angle > 360) {
+            angle -= 360;
+        }
+        return angle;
+    }
+
+    public double checkAzimuthAngle(double tolerance) {
+        // Use this for setting feeder power in MainTeleOP once everything is calibrated properly.
+        difference = Math.abs(convertEncoder(azimuthEncoder.getVoltage())-targetAngle);
+
+        if (difference <= tolerance){
+            return 1;
+        }
+        else {
+            return 0;
+        }
+    }
+
+    public void stopFlywheel() {
+        flywheelA.setPower(0);
+        flywheelB.setPower(0);
+    }
+    
+    public void updateTelemetry() {
+        // add all values to display in the main OpMode telemetry que
+        telemetry.addData( "Launch TPS", ((launchVelocity * 28) / (7.2 * Math.PI)) * launchVelocityMultiplier);
+        telemetry.addData( "azimuth encoder", azimuth);
+        telemetry.addData("azimuth state", currentState);
+        telemetry.addData("last target angle", lastTargetAngle);
+        telemetry.addData("target angle", targetAngle);
+        telemetry.addData( "servo postition", (targetAngle / 360));
+        telemetry.addData( "next X", nextX);
+        telemetry.addData( "next Y", nextY);
+        telemetry.addData( "next Heading", nextHeading);
+        telemetry.addData("hive",ty);
+        telemetry.addData("launch velocity multiplier", launchVelocityMultiplier);
+
+    }
+}
