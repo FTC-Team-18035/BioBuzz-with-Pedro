@@ -14,9 +14,9 @@ import org.firstinspires.ftc.robotcore.external.Telemetry;
 @Config
 public class Turret {
     public double tx = 58; //in The distance from the field wall to the hives along the x axis
-    public double tay = 49; //cm The distance from the field wall to the first hive along the y axis
-    public double tby = 95; //cm The distance from the field wall to the second hive along the y axis
-    public double centerline = 72; //cm The center of the field, where the turret should switch its target to the other side's hive
+    public double tay = 49; //in The distance from the field wall to the first hive along the y axis
+    public double tby = 95; //in The distance from the field wall to the second hive along the y axis
+    public double centerline = 72; //in The center of the field, where the turret should switch its target to the other side's hive
 
     public double hoodServoMax = .4351; //
     public double hoodServoMin = .344; //
@@ -154,7 +154,7 @@ public class Turret {
         vPerp = Math.cos(Math.toRadians(absAngle))*Math.sqrt(Math.pow(nextVX, 2)+Math.pow(nextVY, 2));
 
         // Calculate the aim offset based on the robot's translational velocity perpendicular to the shot
-        double velocityOffset = Math.atan(vPerp / (launchVelocity * Math.cos(Math.toRadians(launchAngle))));
+        double velocityOffset = Math.toRadians(Math.atan2(vPerp , (launchVelocity * Math.cos(Math.toRadians(launchAngle)))));
 
         // Adjust the target angle based on the velocity offset
         targetAngle += Math.toDegrees(velocityOffset);

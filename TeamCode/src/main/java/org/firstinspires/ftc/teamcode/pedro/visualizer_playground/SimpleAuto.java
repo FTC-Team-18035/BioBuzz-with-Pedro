@@ -6,18 +6,18 @@ import static com.pedropathing.ivy.commands.Commands.waitMs;
 import static com.pedropathing.ivy.groups.Groups.parallel;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
-import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.ALIGNFLOWERA_HEADING;
-import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.ALIGNFLOWERA_X;
-import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.ALIGNFLOWERA_Y;
-import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.PICKFLOWERA_HEADING;
-import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.PICKFLOWERA_X;
-import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.PICKFLOWERA_Y;
+import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.ALIGNFLOWER_HEADING;
+import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.ALIGNFLOWER_X;
+import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.ALIGNFLOWER_Y;
+import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.PICKFLOWER_HEADING;
+import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.PICKFLOWER_X;
+import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.PICKFLOWER_Y;
 import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.SHOOTA_HEADING;
 import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.SHOOTA_X;
 import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.SHOOTA_Y;
-import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.STARTA_HEADING;
-import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.STARTA_X;
-import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.STARTA_Y;
+import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.START_HEADING;
+import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.START_X;
+import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.START_Y;
 
 import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.config.Config;
@@ -70,15 +70,15 @@ public class SimpleAuto extends OpMode {
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
     // StartA position is touching the wall and aimed at the Red Hive
-    private final Pose startA = poseFactory.of(STARTA_X, STARTA_Y, STARTA_HEADING);
+    private final Pose startA = poseFactory.of(START_X, START_Y, START_HEADING);
     // Move away from wall and prepare to shoot preload
     private final Pose shootA = poseFactory.of(SHOOTA_X, SHOOTA_Y, SHOOTA_HEADING);
     // Proceed to flower picker in an arc
-    private final Pose alignFlowerA = poseFactory.of(ALIGNFLOWERA_X, ALIGNFLOWERA_Y, ALIGNFLOWERA_HEADING);
+    private final Pose alignFlowerA = poseFactory.of(ALIGNFLOWER_X, ALIGNFLOWER_Y, ALIGNFLOWER_HEADING);
     private final Pose point2Control1 = poseFactory.of(58, 36, 0);
     private final Pose point2Control2 = poseFactory.of(39, 47, 0);
     // Proceed to Flower after picker/intake engaged
-    private final Pose pickFlowerA = poseFactory.of(PICKFLOWERA_X, PICKFLOWERA_Y, PICKFLOWERA_HEADING);
+    private final Pose pickFlowerA = poseFactory.of(PICKFLOWER_X, PICKFLOWER_Y, PICKFLOWER_HEADING);
     // Return to shooting position in front of Hive
     private final Pose shootSecondTime = poseFactory.of(SHOOTA_X, SHOOTA_Y, SHOOTA_HEADING);
 

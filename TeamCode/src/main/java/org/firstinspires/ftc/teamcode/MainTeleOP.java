@@ -1,8 +1,8 @@
 package org.firstinspires.ftc.teamcode;
 
-import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.STARTA_HEADING;
-import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.STARTA_X;
-import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.STARTA_Y;
+import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.START_HEADING;
+import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.START_X;
+import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.START_Y;
 
 import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
@@ -55,11 +55,11 @@ public class MainTeleOP extends LinearOpMode {
         flowerPickerA = hardwareMap.get(Servo.class, "flowerPickerA");
         flowerPickerB = hardwareMap.get(Servo.class, "flowerPickerB");
 
-        if (StoredData.autoWasRun) {
-            follower.setPose(StoredData.lastAutoPose); // use last pose of Auto to set starting position
-        } else{
-            follower.setPose(new Pose(56, 6, Math.toRadians(90))); // Set robot's starting pose on field
-        }
+       // if (StoredData.autoWasRun) {
+         //   follower.setPose(StoredData.lastAutoPose); // use last pose of Auto to set starting position
+        //} else{
+            follower.setPose(new Pose(START_X, START_Y, Math.toRadians(START_HEADING))); // Set robot's starting pose on field TODO: Make automatic using Limelight
+       // }
 
         turret.initialize(); // Zero the turret and hood
 
@@ -100,41 +100,38 @@ public class MainTeleOP extends LinearOpMode {
            }
 
             // Handle feeder
-            if (gamepad1.right_trigger_pressed) {
+            if (gamepad1.left_trigger_pressed) {
                 feeder.setPower(1);
-            }
-            else if (gamepad1.right_bumper) {
-                feeder.setPower(.5);
-            }
-            else if (gamepad1.left_trigger_pressed) {
-                feeder.setPower(-1);
             }
             else {
                 feeder.setPower(0);
             }
 
             // Handle intake
-            if (gamepad1.right_trigger_pressed) {
+            if (gamepad1.left_bumper) {
                 intake.setPower(1);
-            }
-            else if (gamepad1.right_bumper) {
-                intake.setPower(1);
-            }
-            else if (gamepad1.left_trigger_pressed) {
-                intake.setPower(-1);
-            }
-            else if (gamepad1.left_bumper) {
-                intake.setPower(-1);
             }
             else {
                 intake.setPower(0);
             }
 
+            // Handle intake and feeder simultaneously
+            if (gamepad1.right_trigger_pressed) {
+                intake.setPower(1);
+                feeder.setPower(1);
+                // TODO determine optimal intake to feeder speed for controlled intake when storage is necesary
+                // feeder.setPower(gamepad1.right_trigger);  // alternative variable speed feeder mapped to trigger value
+            }
+            else {
+                intake.setPower(0);
+                feeder.setPower(0);
+            }
+
             //Update flower picker position
-            if (flowerPickerState) {
+           if (flowerPickerState) {
                flowerPickerA.setPosition(down);
                flowerPickerB.setPosition(1-down);
-            }
+           }
             else {
                 flowerPickerA.setPosition(up);
                 flowerPickerB.setPosition(1-up);
@@ -142,7 +139,10 @@ public class MainTeleOP extends LinearOpMode {
 
             // Manual relocalization points
             if (gamepad1.dpadLeftWasPressed()) {
-                follower.setPose(new Pose(6.5, 56, 0)); // Replace with the actual position (by flower close to operators facing hive)
+                follower.setPose(new Pose(12, 12, Math.toRadians(90))); // Replace with the actual position (by flower close to operators?)
+            }
+            if (gamepad1.dpadRightWasPressed()) {
+                follower.setPose(new Pose(12, 12, Math.toRadians(90))); // Replace with the actual position (in corner by garden?)
             }
 
             // measure intake current draw for display

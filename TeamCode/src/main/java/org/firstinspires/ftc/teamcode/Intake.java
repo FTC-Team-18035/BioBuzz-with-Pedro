@@ -17,7 +17,7 @@ public class Intake extends LinearOpMode {
             if (gamepad1.left_bumper) {
                 intake.setPower(1.0);
             }
-            else if (gamepad1.right_bumper) {
+            else if (gamepad1.y) {
                 intake.setPower(-1.0);
             }
             else {
