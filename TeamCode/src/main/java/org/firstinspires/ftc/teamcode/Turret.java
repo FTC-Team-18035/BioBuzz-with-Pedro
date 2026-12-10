@@ -166,10 +166,10 @@ public class Turret {
         setHoodAngle(launchAngle);
 
         // Scale the launch velocity multiplier based on the robot's distance to the hive
-        launchVelocityMultiplier = (((distance - minDistance) / (maxDistance - minDistance)) * ((maxVelocityMultiplier - minVelocityMultiplier))) + minVelocityMultiplier;
-
+        //launchVelocityMultiplier = (((distance - minDistance) / (maxDistance - minDistance)) * ((maxVelocityMultiplier - minVelocityMultiplier))) + minVelocityMultiplier;
+        launchVelocityMultiplier = 2.2; //todo value to be altered at a later date
         // Runs the flywheel motors to the calculated launch velocity
-        //runFlywheel(launchVelocity, distance);
+        runFlywheel(launchVelocity, distance);
 
 
         // Set all current values used to their last counterparts for predictive calculations in the next loop
@@ -196,7 +196,7 @@ public class Turret {
 
         // Use the turret's last time to goal to figure out the next pose that far into the future
         nextX = x + (vx)*turretTimeToGoal + (.5)*((vx-lastVX)/deltaT)*Math.pow(turretTimeToGoal, 2);
-        nextY = x + (vy)*turretTimeToGoal + (.5)*((vy-lastVY)/deltaT)*Math.pow(turretTimeToGoal, 2);
+        nextY = y + (vy)*turretTimeToGoal + (.5)*((vy-lastVY)/deltaT)*Math.pow(turretTimeToGoal, 2);
         nextHeading = heading + (vHeading)*turretTimeToGoal + (.5)*((vHeading-lastVHeading)/deltaT)*Math.pow(turretTimeToGoal, 2);
 
         nextVX = vx + ((vx-lastVX)/deltaT)*turretTimeToGoal;
@@ -224,6 +224,7 @@ public class Turret {
 
     private void setHoodAngle(double launchAngle) {
         // Maps the launch angle input to the corresponding value within the hood servos' range
+        launchAngle = 90 - launchAngle;
         if (launchAngle > shooterMaxAngle) {launchAngle = shooterMaxAngle;}
         if (launchAngle < shooterMinAngle) {launchAngle = shooterMinAngle;}
 
@@ -317,6 +318,7 @@ public class Turret {
         telemetry.addData( "next Heading", nextHeading);
         telemetry.addData("hive",ty);
         telemetry.addData("launch velocity multiplier", launchVelocityMultiplier);
+        telemetry.addData("hood posistion", launchAngle);
 
     }
 }
