@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode;
 
 import android.net.LinkAddress;
 
+import com.acmerobotics.dashboard.config.Config;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
@@ -11,6 +12,7 @@ import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.configuration.typecontainers.MotorConfigurationType;
 
+@Config
 @TeleOp
 public class FlywheelTuner extends LinearOpMode {
     private DcMotorEx flywheelA;
@@ -19,9 +21,9 @@ public class FlywheelTuner extends LinearOpMode {
     private DcMotorEx intake;
     private DcMotorEx feeder;
 
-    private double kP = 5.611; // Proportional gain for shooter TODO: Tune
-    private double kF = 2.303; // Feedforward gain for shooter TODO: Tune
-    private double kD = 2.4;
+    public static double kP = 5.611; // Proportional gain for shooter TODO: Tune
+    public static double kF = 2.303; // Feedforward gain for shooter TODO: Tune
+    public static double kD = 2.4;
     private double curTargetVelocity;
     private double highVelocity = 2000;
     private double lowVelocity = 900;

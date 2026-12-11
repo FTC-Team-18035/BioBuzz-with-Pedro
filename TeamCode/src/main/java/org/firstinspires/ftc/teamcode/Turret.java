@@ -303,16 +303,16 @@ public class Turret {
         // add all values to display in the main OpMode telemetry que
         telemetry.addData( "Launch TPS", ((launchVelocity * 28) / (7.2 * Math.PI)) * launchVelocityMultiplier);
         telemetry.addData( "azimuth encoder", azimuth);
-        telemetry.addData("azimuth state", currentState);
-        telemetry.addData("last target angle", lastTargetAngle);
-        telemetry.addData("target angle", targetAngle);
-        telemetry.addData( "servo postition", (targetAngle / 360));
+        telemetry.addData( "azimuth state", currentState);
+        telemetry.addData( "last target angle", lastTargetAngle);
+        telemetry.addData( "target angle", targetAngle);
+        telemetry.addData( "servo position", (targetAngle / 360));
         telemetry.addData( "next X", nextX);
         telemetry.addData( "next Y", nextY);
         telemetry.addData( "next Heading", nextHeading);
-        telemetry.addData("hive",ty);
-        telemetry.addData("launch velocity multiplier", launchVelocityMultiplier);
-        telemetry.addData("hood posistion", launchAngle);
+        telemetry.addData( "hive",ty);
+        telemetry.addData( "launch velocity multiplier", launchVelocityMultiplier);
+        telemetry.addData( "hood position", launchAngle);
 
     }
 }
