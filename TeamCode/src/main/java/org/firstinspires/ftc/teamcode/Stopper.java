@@ -5,12 +5,12 @@ import static org.firstinspires.ftc.robotcore.external.BlocksOpModeCompanion.har
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 
-public class stopper {
+public class Stopper {
     private double up = 1;
     private double down = 0;
     public Servo stopper;
 
-    public stopper (HardwareMap hardwaremap) {
+    public Stopper (HardwareMap hardwaremap) {
 
         this.stopper = hardwareMap.get(Servo.class, "stopper");
     }

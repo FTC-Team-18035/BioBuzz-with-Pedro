@@ -20,7 +20,8 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 @TeleOp
 public class MainTeleOP extends LinearOpMode {
-    private boolean flowerPickerState = false; // True = down, false = up
+   // private boolean flowerPickerState = false; // True = down, false = up
+    private boolean stopperState = false; // True = down, false = up
     private double down = .2487;
     private double up = .6685;
     double intakeCurrentPeak = 0;
@@ -33,8 +34,9 @@ public class MainTeleOP extends LinearOpMode {
     private DcMotorEx intake;
     private DcMotorEx feeder;
 
-    private Servo flowerPickerA;
-    private Servo flowerPickerB;
+    //private Servo flowerPickerA;
+   // private Servo flowerPickerB;
+    private Servo stopper;
 
 
     @Override
@@ -52,8 +54,9 @@ public class MainTeleOP extends LinearOpMode {
 
         feeder = hardwareMap.get(DcMotorEx.class, "feeder");
 
-        flowerPickerA = hardwareMap.get(Servo.class, "flowerPickerA");
-        flowerPickerB = hardwareMap.get(Servo.class, "flowerPickerB");
+        //flowerPickerA = hardwareMap.get(Servo.class, "flowerPickerA");
+        //flowerPickerB = hardwareMap.get(Servo.class, "flowerPickerB");
+        stopper = hardwareMap.get(Servo.class, "stopper");
 
        // if (StoredData.autoWasRun) {
          //   follower.setPose(StoredData.lastAutoPose); // use last pose of Auto to set starting position
@@ -67,8 +70,9 @@ public class MainTeleOP extends LinearOpMode {
         feeder.setPower(0);
 
         // Raise the flower picker for start
-        flowerPickerA.setPosition(up);
-        flowerPickerB.setPosition(1-up);
+      //  flowerPickerA.setPosition(up);
+      //  flowerPickerB.setPosition(1-up);
+        stopper.setPosition(up);
 
         waitForStart();
 
@@ -95,9 +99,12 @@ public class MainTeleOP extends LinearOpMode {
             );
 
             // Handle flower picker
-            if (gamepad1.dpadUpWasPressed()) {
-              flowerPickerState = !flowerPickerState;
-           }
+          //  if (gamepad1.dpadUpWasPressed()) {
+          //    flowerPickerState = !flowerPickerState;
+         //  }
+            if (gamepad1.x) {
+                stopperState = !stopperState;
+            }
 
             // Handle feeder
             if (gamepad1.left_trigger_pressed) {
@@ -128,14 +135,20 @@ public class MainTeleOP extends LinearOpMode {
             }
 
             //Update flower picker position
-           if (flowerPickerState) {
-               flowerPickerA.setPosition(down);
-               flowerPickerB.setPosition(1-down);
-           }
+          // if (flowerPickerState) {
+          //     flowerPickerA.setPosition(down);
+         //      flowerPickerB.setPosition(1-down);
+         //  }
+            if (stopperState) {
+                stopper.setPosition(down);
+            }
+         //   else {
+         //       flowerPickerA.setPosition(up);
+         //       flowerPickerB.setPosition(1-up);
+         //  }
             else {
-                flowerPickerA.setPosition(up);
-                flowerPickerB.setPosition(1-up);
-           }
+                stopper.setPosition(up);
+            }
 
             // Manual relocalization points
             if (gamepad1.dpadLeftWasPressed()) {

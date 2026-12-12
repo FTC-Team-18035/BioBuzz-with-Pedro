@@ -50,13 +50,13 @@ public class RedAuto1_preload_and_flower extends OpMode {
     private Turret turret;
     private DcMotorEx feeder;
     private DcMotorEx intake;
-    private Servo flowerPickerA;
-    private Servo flowerPickerB;
+   // private Servo flowerPickerA;
+   // private Servo flowerPickerB;
     // private Limelight3A limelight;  // placeholder as of 11-24
     /**
      * Pretuned tuned values
      */
-    private double down = .2487;  // flowerPicker tuned value
+   // private double down = .2487;  // flowerPicker tuned value
     private double up = .6685;
     /**
      * These are public static to be able to change via FTC Dashboard
@@ -64,7 +64,7 @@ public class RedAuto1_preload_and_flower extends OpMode {
     public static double preloadShootTime = 500; // ms delay of auto routine to shoot preload
     public static double waitForFlywheel = 2000; // ms delay of auto routine to shoot preload
     public static double flowerPickTime = 1000; // ms delay of auto routine to pick flower
-    public static double moveFlowerPicker = 200; // ms delay of auto routine to lower/raise flowerpicker
+  //  public static double moveFlowerPicker = 200; // ms delay of auto routine to lower/raise flowerpicker
 
     /**
      * The Pedro PoseFactory creates all of the desired pose points for our actions taken
@@ -104,26 +104,26 @@ public class RedAuto1_preload_and_flower extends OpMode {
 
                 follow(follower, shootA_alignFlowerA()),
                 // lower flower picker
-                lowerFlowerPicker(),
+           //     lowerFlowerPicker(),
 
-                waitMs(flowerPickTime),
-                instant(() -> {
-                    intake.setPower(1);
-                    feeder.setPower(1);
-                    }),
+          //      waitMs(flowerPickTime),
+          //      instant(() -> {
+          //          intake.setPower(1);
+          //          feeder.setPower(1);
+          //          }),
                 // move to pick
                 follow(follower, alignFlowerA_pickFlowerA()),
                 // engage intake for collection and pause to complete
-                waitMs(moveFlowerPicker),
+           //     waitMs(moveFlowerPicker),
                 // stop collecting
-                instant(() -> {
-                    intake.setPower(0);
-                    feeder.setPower(0);
-                    }),
+           //     instant(() -> {
+           //         intake.setPower(0);
+           //         feeder.setPower(0);
+           //         }),
                 // move away from flower, raise and pause
-                follow(follower, pickFlowerA_alignFlowerA()),
-                raiseFlowerPicker(),
-                waitMs(moveFlowerPicker),
+           //     follow(follower, pickFlowerA_alignFlowerA()),
+           //     raiseFlowerPicker(),
+           //     waitMs(moveFlowerPicker),
 
 
                 follow(follower, alignFlowerA_shootSecondTime()),
@@ -147,18 +147,18 @@ public class RedAuto1_preload_and_flower extends OpMode {
      * Sample helper Command
      *  - the code within the autoRoutine would simply be "lowerFlowerPicker(),"
      */
-    public Command lowerFlowerPicker(){
-        return parallel(
-            instant(()->flowerPickerA.setPosition(down)),
-            instant(()->flowerPickerB.setPosition(1-down))
-        );
-    }
-    public Command raiseFlowerPicker(){
-        return parallel(
-                instant(()->flowerPickerA.setPosition(up)),
-                instant(()->flowerPickerB.setPosition(1-up))
-        );
-    }
+ //   public Command lowerFlowerPicker(){
+  //      return parallel(
+  //          instant(()->flowerPickerA.setPosition(down)),
+ //           instant(()->flowerPickerB.setPosition(1-down))
+ //       );
+  //  }
+ //   public Command raiseFlowerPicker(){
+ //       return parallel(
+  //              instant(()->flowerPickerA.setPosition(up)),
+ //               instant(()->flowerPickerB.setPosition(1-up))
+ //       );
+ //   }
 
     public Command stopShooter(){
         return parallel(
@@ -184,13 +184,13 @@ public class RedAuto1_preload_and_flower extends OpMode {
         // Map all hardware that isn't created within the turret class
         feeder = hardwareMap.get(DcMotorEx.class, "feeder");
         intake = hardwareMap.get(DcMotorEx.class, "intake");
-        flowerPickerA = hardwareMap.get(Servo.class, "flowerPickerA");
-        flowerPickerB = hardwareMap.get(Servo.class, "flowerPickerB");
+  //      flowerPickerA = hardwareMap.get(Servo.class, "flowerPickerA");
+  //      flowerPickerB = hardwareMap.get(Servo.class, "flowerPickerB");
         // Set initial mechanisms to starting positions
         intake.setPower(0);
         feeder.setPower(0);
-        flowerPickerA.setPosition(up);
-        flowerPickerB.setPosition(1-up);
+  //      flowerPickerA.setPosition(up);
+ //      flowerPickerB.setPosition(1-up);
     }
 
     public void start() {
