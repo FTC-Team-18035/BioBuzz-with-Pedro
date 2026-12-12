@@ -15,9 +15,9 @@ import org.firstinspires.ftc.teamcode.Trajectory;
 @Config
 public class Turret_newController {
     public double tx = 58; //in The distance from the field wall to the hives along the x axis
-    public double tay = 49; //cm The distance from the field wall to the first hive along the y axis
-    public double tby = 95; //cm The distance from the field wall to the second hive along the y axis
-    public double centerline = 72; //cm The center of the field, where the turret should switch its target to the other side's hive
+    public double tay = 49; //in The distance from the field wall to the first hive along the y axis
+    public double tby = 95; //in The distance from the field wall to the second hive along the y axis
+    public double centerline = 72; //in The center of the field, where the turret should switch its target to the other side's hive
 
     public double hoodServoMax = .4351; //
     public double hoodServoMin = .344; //
@@ -39,9 +39,6 @@ public class Turret_newController {
     private ElapsedTime loopTime;
     private double lastTime = 0;
     private double currentTime;
-    private double lastX = 0;
-    private double lastY = 0;
-    private double lastHeading = 0;
     private double lastAzimuth = 0;
     private double lastTargetAngle = 0;
     private double deltaT;
@@ -67,10 +64,10 @@ public class Turret_newController {
     public double degrees;
     public double launchVelocityMultiplier;
 
-    private double kP = 0.00003;
-    private double kF = 0.0003;
-    private double kI = 0.000003;
-    private double kD = 0;
+    private static double kP = 0.00003;
+    private static double kF = 0.0003;
+    private static double kI = 0.000003;
+    private static double kD = 0;
     private double minDistance = 30.48;
     private double maxDistance = 218.44;
     public static double minVelocityMultiplier = 2.4;
@@ -134,7 +131,7 @@ public class Turret_newController {
         azimuth = convertEncoder(azimuthEncoder.getVoltage());
 
         // Predict the robot's next pose
-        getNextPose(lastX, lastY, lastHeading, lastVX, lastVY, lastVHeading, lastAzimuth, rx, ry, heading, vx, vy, vHeading, azimuth, deltaT);
+        getNextPose(lastVX, lastVY, lastVHeading, lastAzimuth, rx, ry, heading, vx, vy, vHeading, azimuth, deltaT);
 
         // Figure out which hive to target based on the robot's position
         if (nextY <= centerline) {
@@ -160,7 +157,7 @@ public class Turret_newController {
         vPerp = Math.cos(Math.toRadians(absAngle))*Math.sqrt(Math.pow(nextVX, 2)+Math.pow(nextVY, 2));
 
         // Calculate the aim offset based on the robot's translational velocity perpendicular to the shot
-        double velocityOffset = Math.atan(vPerp / (launchVelocity * Math.cos(Math.toRadians(launchAngle))));
+        double velocityOffset = Math.toRadians(Math.atan2(vPerp , (launchVelocity * Math.cos(Math.toRadians(launchAngle)))));
 
         // Adjust the target angle based on the velocity offset
         targetAngle += Math.toDegrees(velocityOffset);
@@ -172,16 +169,13 @@ public class Turret_newController {
         setHoodAngle(launchAngle);
 
         // Scale the launch velocity multiplier based on the robot's distance to the hive
-        launchVelocityMultiplier = (((distance - minDistance) / (maxDistance - minDistance)) * ((maxVelocityMultiplier - minVelocityMultiplier))) + minVelocityMultiplier;
-
+        //launchVelocityMultiplier = (((distance - minDistance) / (maxDistance - minDistance)) * ((maxVelocityMultiplier - minVelocityMultiplier))) + minVelocityMultiplier;
+        launchVelocityMultiplier = 2.2; //todo value to be altered at a later date
         // Runs the flywheel motors to the calculated launch velocity
         runFlywheel(launchVelocity, distance);
 
 
         // Set all current values used to their last counterparts for predictive calculations in the next loop
-        lastX = rx;
-        lastY = ry;
-        lastHeading = heading;
         lastVX = vx;
         lastVY = vy;
         lastVHeading = vHeading;
@@ -189,7 +183,7 @@ public class Turret_newController {
         lastTargetAngle = normalizeAngle(targetAngle);
     }
 
-    private void getNextPose(double lastX, double lastY, double lastHeading, double lastVX, double lastVY, double lastVHeading, double lastAzimuth, double x, double y, double heading, double vx, double vy, double vHeading, double azimuth, double deltaT) {
+    private void getNextPose(double lastVX, double lastVY, double lastVHeading, double lastAzimuth, double x, double y, double heading, double vx, double vy, double vHeading, double azimuth, double deltaT) {
 
         /*
         This method uses the "last" and "current" robot poses and X velocities to predict what the robot's position and velocity is going to be the next loop, to
@@ -202,7 +196,7 @@ public class Turret_newController {
 
         // Use the turret's last time to goal to figure out the next pose that far into the future
         nextX = x + (vx)*turretTimeToGoal + (.5)*((vx-lastVX)/deltaT)*Math.pow(turretTimeToGoal, 2);
-        nextY = x + (vy)*turretTimeToGoal + (.5)*((vy-lastVY)/deltaT)*Math.pow(turretTimeToGoal, 2);
+        nextY = y + (vy)*turretTimeToGoal + (.5)*((vy-lastVY)/deltaT)*Math.pow(turretTimeToGoal, 2);
         nextHeading = heading + (vHeading)*turretTimeToGoal + (.5)*((vHeading-lastVHeading)/deltaT)*Math.pow(turretTimeToGoal, 2);
 
         nextVX = vx + ((vx-lastVX)/deltaT)*turretTimeToGoal;
@@ -232,6 +226,7 @@ public class Turret_newController {
 
     private void setHoodAngle(double launchAngle) {
         // Maps the launch angle input to the corresponding value within the hood servos' range
+        launchAngle = 90 - launchAngle;
         if (launchAngle > shooterMaxAngle) {launchAngle = shooterMaxAngle;}
         if (launchAngle < shooterMinAngle) {launchAngle = shooterMinAngle;}
 
@@ -247,16 +242,16 @@ public class Turret_newController {
         targetAngle = normalizeAngle(targetAngle);
 
         // Detect the azimuth attempting to cross the 0-360 boundary directly and override to wrap around
-        if (currentState == turretState.TRACKING && ((lastTargetAngle < targetAngle) && (lastTargetAngle >= 355))) {
+        if (currentState == turretState.TRACKING && ((lastTargetAngle >= 358) && (targetAngle <= 3))) {
             currentState = turretState.WRAPPINGPOS;
         }
-        if (currentState == turretState.TRACKING && ((lastTargetAngle > targetAngle) && (lastTargetAngle <= 5))) {
+        if (currentState == turretState.TRACKING && ((lastTargetAngle <= 3) && (targetAngle >= 358))) {
             currentState = turretState.WRAPPINGNEG;
         }
 
         // Set the azimuth servos to 180 degrees (forcing it to take the long route) until it is within the range.
         if (currentState == turretState.WRAPPINGPOS) {
-            servoPosition = 0.5;
+            servoPosition = 0.48;
             turretAzimuthA.setPosition(servoPosition);
             turretAzimuthB.setPosition(servoPosition);
 
@@ -266,7 +261,7 @@ public class Turret_newController {
         }
 
         if (currentState == turretState.WRAPPINGNEG) {
-            servoPosition = 0.5;
+            servoPosition = 0.52;
             turretAzimuthA.setPosition(servoPosition);
             turretAzimuthB.setPosition(servoPosition);
 
@@ -323,8 +318,9 @@ public class Turret_newController {
         telemetry.addData( "next X", nextX);
         telemetry.addData( "next Y", nextY);
         telemetry.addData( "next Heading", nextHeading);
-        telemetry.addData( "hive", ty);
+        telemetry.addData( "hive",ty);
         telemetry.addData( "launch velocity multiplier", launchVelocityMultiplier);
+        telemetry.addData( "hood position", launchAngle);
 
     }
 }

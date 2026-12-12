@@ -38,9 +38,6 @@ public class Turret {
     private ElapsedTime loopTime;
     private double lastTime = 0;
     private double currentTime;
-    private double lastX = 0;
-    private double lastY = 0;
-    private double lastHeading = 0;
     private double lastAzimuth = 0;
     private double lastTargetAngle = 0;
     private double deltaT;
@@ -128,7 +125,7 @@ public class Turret {
         azimuth = convertEncoder(azimuthEncoder.getVoltage());
 
         // Predict the robot's next pose
-        getNextPose(lastX, lastY, lastHeading, lastVX, lastVY, lastVHeading, lastAzimuth, rx, ry, heading, vx, vy, vHeading, azimuth, deltaT);
+        getNextPose(lastVX, lastVY, lastVHeading, lastAzimuth, rx, ry, heading, vx, vy, vHeading, azimuth, deltaT);
 
         // Figure out which hive to target based on the robot's position
         if (nextY <= centerline) {
@@ -173,9 +170,6 @@ public class Turret {
 
 
         // Set all current values used to their last counterparts for predictive calculations in the next loop
-        lastX = rx;
-        lastY = ry;
-        lastHeading = heading;
         lastVX = vx;
         lastVY = vy;
         lastVHeading = vHeading;
@@ -183,7 +177,7 @@ public class Turret {
         lastTargetAngle = normalizeAngle(targetAngle);
     }
 
-    private void getNextPose(double lastX, double lastY, double lastHeading, double lastVX, double lastVY, double lastVHeading, double lastAzimuth, double x, double y, double heading, double vx, double vy, double vHeading, double azimuth, double deltaT) {
+    private void getNextPose(double lastVX, double lastVY, double lastVHeading, double lastAzimuth, double x, double y, double heading, double vx, double vy, double vHeading, double azimuth, double deltaT) {
 
         /*
         This method uses the "last" and "current" robot poses and X velocities to predict what the robot's position and velocity is going to be the next loop, to
@@ -240,16 +234,16 @@ public class Turret {
         targetAngle = normalizeAngle(targetAngle);
 
         // Detect the azimuth attempting to cross the 0-360 boundary directly and override to wrap around
-        if (currentState == turretState.TRACKING && ((lastTargetAngle < targetAngle) && (lastTargetAngle >= 355))) {
+        if (currentState == turretState.TRACKING && ((lastTargetAngle >= 358) && (targetAngle <= 3))) {
             currentState = turretState.WRAPPINGPOS;
         }
-        if (currentState == turretState.TRACKING && ((lastTargetAngle > targetAngle) && (lastTargetAngle <= 5))) {
+        if (currentState == turretState.TRACKING && ((lastTargetAngle <= 3) && (targetAngle >= 358))) {
             currentState = turretState.WRAPPINGNEG;
         }
 
         // Set the azimuth servos to 180 degrees (forcing it to take the long route) until it is within the range.
         if (currentState == turretState.WRAPPINGPOS) {
-            servoPosition = 0.5;
+            servoPosition = 0.48;
             turretAzimuthA.setPosition(servoPosition);
             turretAzimuthB.setPosition(servoPosition);
 
@@ -259,7 +253,7 @@ public class Turret {
         }
 
         if (currentState == turretState.WRAPPINGNEG) {
-            servoPosition = 0.5;
+            servoPosition = 0.52;
             turretAzimuthA.setPosition(servoPosition);
             turretAzimuthB.setPosition(servoPosition);
 
@@ -309,16 +303,16 @@ public class Turret {
         // add all values to display in the main OpMode telemetry que
         telemetry.addData( "Launch TPS", ((launchVelocity * 28) / (7.2 * Math.PI)) * launchVelocityMultiplier);
         telemetry.addData( "azimuth encoder", azimuth);
-        telemetry.addData("azimuth state", currentState);
-        telemetry.addData("last target angle", lastTargetAngle);
-        telemetry.addData("target angle", targetAngle);
-        telemetry.addData( "servo postition", (targetAngle / 360));
+        telemetry.addData( "azimuth state", currentState);
+        telemetry.addData( "last target angle", lastTargetAngle);
+        telemetry.addData( "target angle", targetAngle);
+        telemetry.addData( "servo position", (targetAngle / 360));
         telemetry.addData( "next X", nextX);
         telemetry.addData( "next Y", nextY);
         telemetry.addData( "next Heading", nextHeading);
-        telemetry.addData("hive",ty);
-        telemetry.addData("launch velocity multiplier", launchVelocityMultiplier);
-        telemetry.addData("hood posistion", launchAngle);
+        telemetry.addData( "hive",ty);
+        telemetry.addData( "launch velocity multiplier", launchVelocityMultiplier);
+        telemetry.addData( "hood position", launchAngle);
 
     }
 }
