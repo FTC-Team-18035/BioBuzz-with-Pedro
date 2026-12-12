@@ -26,9 +26,14 @@ public class MainTeleOP extends LinearOpMode {
 
     private double close = .5;
     private double open = .65;
+
+    private double closedEncoder = 181;
+    private double openEncoder = 119;
     private double down = .2487;
     private double up = .6685;
     double intakeCurrentPeak = 0;
+
+    private double desiredFeedPower;
 
 
     private Turret turret;
@@ -114,46 +119,41 @@ public class MainTeleOP extends LinearOpMode {
           //  if (gamepad1.dpadUpWasPressed()) {
           //    flowerPickerState = !flowerPickerState;
          //  }
-            if (gamepad1.xWasPressed()) {
+            if (gamepad1.leftBumperWasPressed()) {
                 stopperState = !stopperState;
             }
 
             // Handle feeder
-            if (gamepad1.left_trigger_pressed) {
-                feeder.setPower(1);
+            if (gamepad1.right_trigger_pressed) {
+                desiredFeedPower = 1;
             }
-            if (gamepad1.left_trigger_pressed && gamepad1.aWasPressed()) {
-                feeder.setPower(-1);
-               // stopper.setPosition(open);
-               // feeder.setPower(1);
+            else if (gamepad1.left_trigger_pressed) {
+                desiredFeedPower = -1;
             }
             else {
-                feeder.setPower(0);
+                desiredFeedPower = 0;
             }
 
 
             // Handle intake
-            if (gamepad1.left_bumper) {
-                intake.setPower(1);
-            } else if (gamepad1.left_bumper && gamepad1.aWasPressed()) {
-                feeder.setPower(-1);
-              //  stopper.setPosition(close);
-              //  feeder.setPower(1);
-            } else {
-                intake.setPower(0);
-            }
-
-            // Handle intake and feeder simultaneously
             if (gamepad1.right_trigger_pressed) {
                 intake.setPower(1);
-                feeder.setPower(1);
-                // TODO determine optimal intake to feeder speed for controlled intake when storage is necesary
-                // feeder.setPower(gamepad1.right_trigger);  // alternative variable speed feeder mapped to trigger value
+            }
+            else if (gamepad1.left_trigger_pressed) {
+                intake.setPower(-1);
             }
             else {
                 intake.setPower(0);
-                feeder.setPower(0);
             }
+
+            // Stop feeder if the blocker is moving
+            if (convertEncoder(stopperEncoder.getVoltage()) <= 119 || convertEncoder(stopperEncoder.getVoltage()) >= 181){
+                feeder.setPower(desiredFeedPower);
+            }
+            else {
+                feeder.setPower(0); //TODO: Determine if this should be reversed really quickly while it's moving
+            }
+
 
             //Update flower picker position
           // if (flowerPickerState) {
