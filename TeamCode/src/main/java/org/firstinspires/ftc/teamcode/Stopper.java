@@ -6,8 +6,8 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 
 public class Stopper {
-    private double up = 1;
-    private double down = 0;
+    private double open = .6643;
+    private double close = .5;
     public Servo stopper;
 
     public Stopper (HardwareMap hardwaremap) {
@@ -19,9 +19,9 @@ public class Stopper {
     }
 
     public void raise() {
-        stopper.setPosition(up); // adjust for reverse operation
+        stopper.setPosition(open); // adjust for reverse operation
     }
     public void lower() {
-       stopper.setPosition(down); // adjust for reverse operation
+       stopper.setPosition(close); // adjust for reverse operation
     }
 }

@@ -5,6 +5,7 @@ import static com.qualcomm.robotcore.hardware.Servo.Direction.REVERSE;
 import com.arcrobotics.ftclib.hardware.motors.Motor;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.Utility;
+import com.qualcomm.robotcore.hardware.AnalogInput;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.Servo;
@@ -24,6 +25,14 @@ public class ServoPositionDisplay extends LinearOpMode {
     private Servo turretAzimuthB;
     private Servo shooterAngleA;
     private Servo shooterAngleB;
+    private Servo stopper;
+
+    private AnalogInput stopperEncoder;
+
+    public double convertEncoder(double encoderValue) {
+        double degrees = 360 - ((encoderValue / 3.3) * 360);
+        return degrees;
+    }
 
     @Override
     public void runOpMode() {
@@ -50,6 +59,10 @@ public class ServoPositionDisplay extends LinearOpMode {
         //flowerPickerA = hardwareMap.get(Servo.class, "flowerPickerA");
         //flowerPickerB = hardwareMap.get(Servo.class, "flowerPickerB");
 
+        stopper = hardwareMap.get(Servo.class, "stopper");
+
+        stopperEncoder = hardwareMap.get(AnalogInput.class, "stopperEncoder");
+
         // initial servo starting positions
         initialize();
 
@@ -60,6 +73,8 @@ public class ServoPositionDisplay extends LinearOpMode {
         //telemetry.addLine("Use right stick y forward to lower the flower picker");
         telemetry.addLine("Use right stick y for shooter angle");
         telemetry.update();
+
+
 
         waitForStart();
 
@@ -76,8 +91,11 @@ public class ServoPositionDisplay extends LinearOpMode {
             turretAzimuthA.setPosition(positionturret);
             turretAzimuthB.setPosition(positionturret);
 
-            shooterAngleA.setPosition(positionangle);
-            shooterAngleB.setPosition(positionangle);
+          //  shooterAngleA.setPosition(positionangle);
+           // shooterAngleB.setPosition(positionangle);
+
+            stopper.setPosition(positionangle);
+
 
             //flowerPickerA.setPosition(positionpicker);
             //flowerPickerB.setPosition(positionpicker);
@@ -92,6 +110,8 @@ public class ServoPositionDisplay extends LinearOpMode {
             telemetry.addData("shooterB Position", shooterAngleB.getPosition());
             //telemetry.addData("flowerPickerA Position", flowerPickerA.getPosition());
             //telemetry.addData("flowerPickerB Position", flowerPickerB.getPosition());
+            telemetry.addData("stopper", stopper.getPosition());
+            telemetry.addData("stopperEncoder", convertEncoder(stopperEncoder.getVoltage()));
             telemetry.update();
 
         }
@@ -102,6 +122,7 @@ public class ServoPositionDisplay extends LinearOpMode {
     }
 
     private void initialize() {
+
         // initial servo starting positions
         //intake.setPower(0);
         //feeder.setPower(0);

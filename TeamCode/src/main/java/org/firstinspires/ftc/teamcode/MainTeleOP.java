@@ -12,6 +12,7 @@ import com.pedropathing.drivetrain.DrivePowers;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.follower.ManualDrive;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.qualcomm.robotcore.hardware.AnalogInput;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.Servo;
 
@@ -22,6 +23,9 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 public class MainTeleOP extends LinearOpMode {
    // private boolean flowerPickerState = false; // True = down, false = up
     private boolean stopperState = false; // True = down, false = up
+
+    private double close = .5;
+    private double open = .65;
     private double down = .2487;
     private double up = .6685;
     double intakeCurrentPeak = 0;
@@ -37,6 +41,12 @@ public class MainTeleOP extends LinearOpMode {
     //private Servo flowerPickerA;
    // private Servo flowerPickerB;
     private Servo stopper;
+    private AnalogInput stopperEncoder;
+
+    public double convertEncoder(double encoderValue) {
+        double degrees = 360 - ((encoderValue / 3.3) * 360);
+        return degrees;
+    }
 
 
     @Override
@@ -58,6 +68,8 @@ public class MainTeleOP extends LinearOpMode {
         //flowerPickerB = hardwareMap.get(Servo.class, "flowerPickerB");
         stopper = hardwareMap.get(Servo.class, "stopper");
 
+        stopperEncoder = hardwareMap.get(AnalogInput.class, "stopperEncoder");
+
        // if (StoredData.autoWasRun) {
          //   follower.setPose(StoredData.lastAutoPose); // use last pose of Auto to set starting position
         //} else{
@@ -72,7 +84,7 @@ public class MainTeleOP extends LinearOpMode {
         // Raise the flower picker for start
       //  flowerPickerA.setPosition(up);
       //  flowerPickerB.setPosition(1-up);
-        stopper.setPosition(up);
+        stopper.setPosition(open);
 
         waitForStart();
 
@@ -102,7 +114,7 @@ public class MainTeleOP extends LinearOpMode {
           //  if (gamepad1.dpadUpWasPressed()) {
           //    flowerPickerState = !flowerPickerState;
          //  }
-            if (gamepad1.x) {
+            if (gamepad1.xWasPressed()) {
                 stopperState = !stopperState;
             }
 
@@ -110,10 +122,10 @@ public class MainTeleOP extends LinearOpMode {
             if (gamepad1.left_trigger_pressed) {
                 feeder.setPower(1);
             }
-            if (gamepad1.left_trigger_pressed && gamepad1.a) {
+            if (gamepad1.left_trigger_pressed && gamepad1.aWasPressed()) {
                 feeder.setPower(-1);
-                stopper.setPosition(up);
-                feeder.setPower(1);
+               // stopper.setPosition(open);
+               // feeder.setPower(1);
             }
             else {
                 feeder.setPower(0);
@@ -123,10 +135,10 @@ public class MainTeleOP extends LinearOpMode {
             // Handle intake
             if (gamepad1.left_bumper) {
                 intake.setPower(1);
-            } else if (gamepad1.left_bumper && gamepad1.a) {
+            } else if (gamepad1.left_bumper && gamepad1.aWasPressed()) {
                 feeder.setPower(-1);
-                stopper.setPosition(down);
-                feeder.setPower(1);
+              //  stopper.setPosition(close);
+              //  feeder.setPower(1);
             } else {
                 intake.setPower(0);
             }
@@ -148,16 +160,18 @@ public class MainTeleOP extends LinearOpMode {
           //     flowerPickerA.setPosition(down);
          //      flowerPickerB.setPosition(1-down);
          //  }
-            if (stopperState) {
-                stopper.setPosition(down);
-            }
+
          //   else {
          //       flowerPickerA.setPosition(up);
          //       flowerPickerB.setPosition(1-up);
          //  }
-            else {
-                stopper.setPosition(up);
+            if (stopperState) {
+                stopper.setPosition(close);
             }
+            else {
+                stopper.setPosition(open);
+            }
+
 
             // Manual relocalization points
             if (gamepad1.dpadLeftWasPressed()) {
