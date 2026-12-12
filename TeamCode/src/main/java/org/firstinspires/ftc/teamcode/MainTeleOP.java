@@ -110,15 +110,24 @@ public class MainTeleOP extends LinearOpMode {
             if (gamepad1.left_trigger_pressed) {
                 feeder.setPower(1);
             }
+            if (gamepad1.left_trigger_pressed && gamepad1.a) {
+                feeder.setPower(-1);
+                stopper.setPosition(up);
+                feeder.setPower(1);
+            }
             else {
                 feeder.setPower(0);
             }
 
+
             // Handle intake
             if (gamepad1.left_bumper) {
                 intake.setPower(1);
-            }
-            else {
+            } else if (gamepad1.left_bumper && gamepad1.a) {
+                feeder.setPower(-1);
+                stopper.setPosition(down);
+                feeder.setPower(1);
+            } else {
                 intake.setPower(0);
             }
 

@@ -52,6 +52,7 @@ public class RedAuto1_preload_and_flower extends OpMode {
     private DcMotorEx intake;
    // private Servo flowerPickerA;
    // private Servo flowerPickerB;
+    private Servo stopper;
     // private Limelight3A limelight;  // placeholder as of 11-24
     /**
      * Pretuned tuned values
@@ -63,7 +64,7 @@ public class RedAuto1_preload_and_flower extends OpMode {
      */
     public static double preloadShootTime = 500; // ms delay of auto routine to shoot preload
     public static double waitForFlywheel = 2000; // ms delay of auto routine to shoot preload
-    public static double flowerPickTime = 1000; // ms delay of auto routine to pick flower
+   // public static double flowerPickTime = 1000; // ms delay of auto routine to pick flower
   //  public static double moveFlowerPicker = 200; // ms delay of auto routine to lower/raise flowerpicker
 
     /**
