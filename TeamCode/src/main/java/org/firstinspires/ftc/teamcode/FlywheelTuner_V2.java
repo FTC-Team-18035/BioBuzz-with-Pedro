@@ -14,13 +14,20 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 public class FlywheelTuner_V2 extends LinearOpMode {
 
     /**
-     * These tuning numbers were from a velocity PIDF controller and REV HD Hex40 motor
-     */
+     * Feedforward (F) does the heavy lifting: On a flywheel, F predicts the baseline power needed for your target RPM so you don't rely on accumulated error.
+     * Windup during shots: Firing balls or artifacts drops RPM fast; an I term can pile up while recovering and cause overshoot or oscillation right after a shot.
+     * Battery sag is better handled by F/voltage compensation: If your steady speed is consistently low, fix F (or static friction compensation) before turning on I.
+     *
+     * Quick tuning order
+     *   1. Zero P, I, and D (keep safety and motor direction verified).
+     *   2. Tune F: Measure max velocity at full power (or tune kV / kF at your target RPM) so it sits close to the setpoint.
+     *   3. Add P: Raise it gradually for faster post-shot recovery until it starts oscillating, then back off slightly.
+     **/
 
-    public static double kP = 0.00003; // Proportional gain for shooter TODO: Tune 0
-    public static double kI = 0.000003;
-    public static double kF = 0.000377; // Feedforward gain for shooter TODO: Tune
-    public static double kD = 0;
+    public static double kP = 0.00000; // Proportional gain for shooter TODO: Tune SECOND
+    private double kI = 0.000000; // LAST RESORT FOR CONSTANT LOW RPM
+    public static double kF = 0.0000; // Feedforward gain for shooter TODO: Tune FIRST
+    public static double kD = 0; // Most likely ZERO
     private static double curTargetVelocity;
     private double highVelocity = 2300;  // TODO: set proper speed for flywheel motors
     private double lowVelocity = 800;
@@ -46,8 +53,8 @@ public class FlywheelTuner_V2 extends LinearOpMode {
         flywheelA = hardwareMap.get(DcMotorEx.class, "flywheelA");
         flywheelB = hardwareMap.get(DcMotorEx.class, "flywheelB");
 
-        feeder = hardwareMap.get(DcMotorEx.class, "feeder");
-        intake = hardwareMap.get(DcMotorEx.class, "intake");
+        //feeder = hardwareMap.get(DcMotorEx.class, "feeder");
+        //intake = hardwareMap.get(DcMotorEx.class, "intake");
 
         flywheelA.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         flywheelB.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
@@ -56,7 +63,7 @@ public class FlywheelTuner_V2 extends LinearOpMode {
         flywheelB.setMode(DcMotorEx.RunMode.RUN_WITHOUT_ENCODER);
 
         waitForStart();
-
+        // Builds and resets the flywheel controllers
             flywheelAController = new PIDFController(kP, kI, kD, kF);
             flywheelBController = new PIDFController(kP, kI, kD, kF);
             flywheelAController.reset();
@@ -70,33 +77,42 @@ public class FlywheelTuner_V2 extends LinearOpMode {
                     curTargetVelocity = highVelocity;
                 }
             }
+            // B button changes the stepping value
             if (gamepad1.bWasPressed()) {
                 stepIndex = (stepIndex + 1) % stepSizes.length;
             }
+            // F value adjustment
             if (gamepad1.dpadLeftWasPressed()) {
                 kF -= stepSizes[stepIndex];
             }
             if (gamepad1.dpadRightWasPressed()) {
                 kF += stepSizes[stepIndex];
             }
+            // P value adjustment
             if (gamepad1.dpadDownWasPressed()) {
                 kP -= stepSizes[stepIndex];
             }
             if (gamepad1.dpadUpWasPressed()) {
                 kP += stepSizes[stepIndex];
             }
+            /* DEPRECATED I TERM -----------------------
+
             if (gamepad1.leftBumperWasPressed()) {
                 kI += stepSizes[stepIndex];
             }
             if (gamepad1.rightBumperWasPressed()) {
                 kI -= stepSizes[stepIndex];
             }
+            ---------------------------------------------
+             */
+            // D value adjustment
             if (gamepad1.yWasPressed()) {
                 kD += stepSizes[stepIndex];
             }
             if (gamepad1.xWasPressed()) {
                 kD -= stepSizes[stepIndex];
             }
+            // Decreases velocity target by 100 with each push
             if (gamepad1.leftStickButtonWasPressed()) {
                 curTargetVelocity = curTargetVelocity - 100;
             }
@@ -111,19 +127,21 @@ public class FlywheelTuner_V2 extends LinearOpMode {
             double curPower = flywheelAController.calculate(curVelocity, curTargetVelocity);
             double rawPower = curPower;
             curPower = Math.max(-1, Math.min(1, curPower)); // Clamp power to [-1, 1]
-            //flywheelBController.calculate();
-            flywheelA.setPower(curPower);
+
+            // Sends calculated power value to the motors
+            flywheelA.setPower(curPower);  // running in reverse
             flywheelB.setPower(curPower);
 
+            // Telemetry
             telemetry.addLine("Hi/Lo speed toggle with right stick button");
             telemetry.addData("Raw Power", "%.2f", rawPower);
             telemetry.addData("Target Velocity", curTargetVelocity);
             telemetry.addData("Current Velocity", "%.2f", curVelocity);
             telemetry.addData("Error", "%.4f", error);
             telemetry.addLine("------------------------------");
-            telemetry.addData("Tuning kP", "%.8f (D-Pad U/D)", flywheelAController.getP());
             telemetry.addData("Tuning kF", "%.8f (D-Pad L/R)", flywheelAController.getF());
-            telemetry.addData("Tuning kI", "%.8f (Bumper Left/Right)", flywheelAController.getI());
+            telemetry.addData("Tuning kP", "%.8f (D-Pad U/D)", flywheelAController.getP());
+            //telemetry.addData("Tuning kI", "%.8f (Bumper Left/Right)", flywheelAController.getI());
             telemetry.addData("Tuning kD", "%.8f (X/Y)", flywheelAController.getD());
             telemetry.addData("Step Size", "%.8f (B Button)", stepSizes[stepIndex]);
             telemetry.update();
