@@ -8,20 +8,31 @@ import com.pedropathing.follower.ManualDrive;
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.qualcomm.robotcore.hardware.AnalogInput;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
+import org.firstinspires.ftc.teamcode.COV;
 import org.firstinspires.ftc.teamcode.StoredData;
-import org.firstinspires.ftc.teamcode.indevelopment.Turret_newController;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 @TeleOp
 public class MainTeleOP_newController extends LinearOpMode {
     private boolean flowerPickerState = false; // True = down, false = up
+    private boolean stopperState = false; // True = down, false = up
+
+    private double close = .5;
+    private double open = .65;
+
+    private double closedEncoder = 181;
+    private double openEncoder = 119;
+
     private double down = .2487;
     private double up = .6685;
     double intakeCurrentPeak = 0;
+
+    private double desiredFeedPower;
 
 
     private Turret_newController turret;
@@ -31,8 +42,15 @@ public class MainTeleOP_newController extends LinearOpMode {
     private DcMotorEx intake;
     private DcMotorEx feeder;
 
-    private Servo flowerPickerA;
-    private Servo flowerPickerB;
+    //private Servo flowerPickerA;
+   // private Servo flowerPickerB;
+    private Servo stopper;
+    private AnalogInput stopperEncoder;
+
+    public double convertEncoder(double encoderValue) {
+        double degrees = 360 - ((encoderValue / 3.3) * 360);
+        return degrees;
+    }
 
 
     @Override
@@ -50,14 +68,19 @@ public class MainTeleOP_newController extends LinearOpMode {
 
         feeder = hardwareMap.get(DcMotorEx.class, "feeder");
 
-        flowerPickerA = hardwareMap.get(Servo.class, "flowerPickerA");
-        flowerPickerB = hardwareMap.get(Servo.class, "flowerPickerB");
+        //flowerPickerA = hardwareMap.get(Servo.class, "flowerPickerA");
+        //flowerPickerB = hardwareMap.get(Servo.class, "flowerPickerB");
+        stopper = hardwareMap.get(Servo.class, "stopper");
+
+        stopperEncoder = hardwareMap.get(AnalogInput.class, "stopperEncoder");
 
         if (StoredData.autoWasRun) {
             follower.setPose(StoredData.lastAutoPose); // use last pose of Auto to set starting position
-        } else{
-            follower.setPose(new Pose(56, 6, Math.toRadians(90))); // Set robot's starting pose on field
+        } else {
+            follower.setPose(new Pose(COV.STARTA_X, COV.STARTA_Y, Math.toRadians(COV.STARTA_HEADING))); // Set robot's starting pose on field TODO: Make automatic using Limelight
         }
+
+        follower.update();
 
         turret.initialize(); // Zero the turret and hood
 
@@ -65,8 +88,9 @@ public class MainTeleOP_newController extends LinearOpMode {
         feeder.setPower(0);
 
         // Raise the flower picker for start
-        flowerPickerA.setPosition(up);
-        flowerPickerB.setPosition(1-up);
+        //flowerPickerA.setPosition(up);
+        //flowerPickerB.setPosition(1-up);
+        stopper.setPosition(open);
 
         waitForStart();
 
@@ -82,7 +106,7 @@ public class MainTeleOP_newController extends LinearOpMode {
             double vy = follower.localizer.velocity().vy;
             double vHeading = follower.localizer.velocity().omega;
 
-            turret.target(rx, ry, heading, vx, vy, vHeading); // Calculate turret angle for SOTM (pre-compensated for translational velocity)
+            turret.targetMoving(rx, ry, heading, vx, vy, vHeading); // Calculate turret angle for SOTM (pre-compensated for translational velocity)
 
             // Calculate drive powers for field centric control based on joystick input and robot heading, using Pedro's field centric driving
             DrivePowers powers = ManualDrive.fieldCentric(
@@ -93,54 +117,68 @@ public class MainTeleOP_newController extends LinearOpMode {
             );
 
             // Handle flower picker
-            if (gamepad1.dpadUpWasPressed()) {
-              flowerPickerState = !flowerPickerState;
-           }
+          //  if (gamepad1.dpadUpWasPressed()) {
+          //    flowerPickerState = !flowerPickerState;
+         //  }
+            if (gamepad1.leftBumperWasPressed()) {
+                stopperState = !stopperState;
+            }
 
             // Handle feeder
             if (gamepad1.right_trigger_pressed) {
-                feeder.setPower(1);
-            }
-            else if (gamepad1.right_bumper) {
-                feeder.setPower(.5);
+                desiredFeedPower = 1;
             }
             else if (gamepad1.left_trigger_pressed) {
-                feeder.setPower(-1);
+                desiredFeedPower = -1;
             }
             else {
-                feeder.setPower(0);
+                desiredFeedPower = 0;
             }
+
 
             // Handle intake
             if (gamepad1.right_trigger_pressed) {
                 intake.setPower(1);
             }
-            else if (gamepad1.right_bumper) {
-                intake.setPower(1);
-            }
             else if (gamepad1.left_trigger_pressed) {
-                intake.setPower(-1);
-            }
-            else if (gamepad1.left_bumper) {
                 intake.setPower(-1);
             }
             else {
                 intake.setPower(0);
             }
 
-            //Update flower picker position
-            if (flowerPickerState) {
-               flowerPickerA.setPosition(down);
-               flowerPickerB.setPosition(1-down);
+            // Stop feeder if the blocker is moving
+            if (convertEncoder(stopperEncoder.getVoltage()) <= 119 || convertEncoder(stopperEncoder.getVoltage()) >= 181){
+                feeder.setPower(desiredFeedPower);
             }
             else {
-                flowerPickerA.setPosition(up);
-                flowerPickerB.setPosition(1-up);
-           }
+                feeder.setPower(0); //TODO: Determine if this should be reversed really quickly while it's moving
+            }
 
-            // Manual relocalization points
+
+            //Update flower picker position
+          // if (flowerPickerState) {
+          //     flowerPickerA.setPosition(down);
+         //      flowerPickerB.setPosition(1-down);
+         //  }
+
+         //   else {
+         //       flowerPickerA.setPosition(up);
+         //       flowerPickerB.setPosition(1-up);
+         //  }
+            if (stopperState) {
+                stopper.setPosition(close);
+            }
+            else {
+                stopper.setPosition(open);
+            }
+
+            // Manual relocalization points  // TODO decide on relocation poseA
             if (gamepad1.dpadLeftWasPressed()) {
-                follower.setPose(new Pose(6.5, 56, 0)); // Replace with the actual position (by flower close to operators facing hive)
+                follower.setPose(new Pose(12, 12, Math.toRadians(90))); // Replace with the actual position (by flower close to operators?)
+            }
+            if (gamepad1.dpadRightWasPressed()) {
+                follower.setPose(new Pose(12, 12, Math.toRadians(90))); // Replace with the actual position (in corner by garden?)
             }
 
             // measure intake current draw for display
@@ -156,10 +194,9 @@ public class MainTeleOP_newController extends LinearOpMode {
             // Update telemetry from classes
             turret.updateTelemetry();
             // telemetry items
-            telemetry.addData("target x", rx);
-            telemetry.addData("target y", ry);
+            telemetry.addData("robot x", rx);
+            telemetry.addData("robot y", ry);
             telemetry.addData("heading", heading);
-            telemetry.addData("velocity",vx);
             telemetry.addData("peak intake draw", intakeCurrentPeak);
             telemetry.update();
         }
