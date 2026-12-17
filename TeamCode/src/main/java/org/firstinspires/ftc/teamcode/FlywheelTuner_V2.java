@@ -14,16 +14,19 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 @TeleOp
 public class FlywheelTuner_V2 extends LinearOpMode {
 
-    /**
-     * Feedforward (F) does the heavy lifting: On a flywheel, F predicts the baseline power needed for your target RPM so you don't rely on accumulated error.
-     * Windup during shots: Firing balls or artifacts drops RPM fast; an I term can pile up while recovering and cause overshoot or oscillation right after a shot.
-     * Battery sag is better handled by F/voltage compensation: If your steady speed is consistently low, fix F (or static friction compensation) before turning on I.
-     *
-     * Quick tuning order
-     *   1. Zero P, I, and D (keep safety and motor direction verified).
-     *   2. Tune F: Measure max velocity at full power (or tune kV / kF at your target RPM) so it sits close to the setpoint.
-     *   3. Add P: Raise it gradually for faster post-shot recovery until it starts oscillating, then back off slightly.
-     **/
+    // Corrected tuning procedure (old one was incorrect):
+            /*
+            F is a constant term, the baseline for the system's inertia or friction.
+            P is the proportional term, it makes the system react proportionally to the error
+            I is the integral term, we don't usually use this for accumulated error.
+            D is the derivative term, it makes the system react based on how fast the error is changing.
+
+            Tuning order:
+            F: Increase gradually just until the system starts to move, then back down just before it moves.
+            P: Increase gradually just until the system starts to jitter around the setpoint, then halve it.
+            I: Ignore (most of the time)
+            D: Increase gradually until when changing setpoints, the system doesn't overshoot.
+             */
 
     public static double kP = 0.02; // Proportional gain for shooter TODO: Tune SECOND
     private double kI = 0.000000; // LAST RESORT FOR CONSTANT LOW RPM

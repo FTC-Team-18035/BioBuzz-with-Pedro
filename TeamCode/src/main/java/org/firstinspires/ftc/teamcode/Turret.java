@@ -37,8 +37,8 @@ public class Turret {
     private ElapsedTime loopTime;
     private double lastTime = 0;
     private double currentTime;
-    private double lastAzimuth = 180;
-    private double lastTargetAngle = 200;
+    private double lastAzimuth = 0;
+    private double lastTargetAngle = 0;
     private double deltaT;
     public double nextX;
     public double nextY;

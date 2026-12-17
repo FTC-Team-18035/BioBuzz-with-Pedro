@@ -104,7 +104,7 @@ public class MainTeleOP_SOTM extends LinearOpMode {
             double heading = Math.toDegrees(follower.localizer.pose().heading());
             double vx = follower.localizer.velocity().vx;
             double vy = follower.localizer.velocity().vy;
-            double vHeading = follower.localizer.velocity().omega;
+            double vHeading = Math.toDegrees(follower.localizer.velocity().omega);
 
             turret.targetMoving(rx, ry, heading, vx, vy, vHeading); // Calculate turret angle for SOTM (pre-compensated for translational velocity)
 
