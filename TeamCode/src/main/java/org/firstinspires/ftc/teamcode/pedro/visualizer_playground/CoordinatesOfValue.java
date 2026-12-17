@@ -8,7 +8,7 @@ public class CoordinatesOfValue {
      * Keep the naming convention the same to allow easy implementation in auto creation
      */
     // Start Pose (x, y in inches, heading in degrees) near hive centered
-    public static double START_X = 54;
+    public static double START_X = 48;
     public static double START_Y = 6.5;
     public static double START_HEADING = 90.0;
 

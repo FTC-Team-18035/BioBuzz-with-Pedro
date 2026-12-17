@@ -165,7 +165,7 @@ public class Turret {
         //launchVelocityMultiplier = (((distance - minDistance) / (maxDistance - minDistance)) * ((maxVelocityMultiplier - minVelocityMultiplier))) + minVelocityMultiplier;
 
         // Runs the flywheel motors to the calculated launch velocity
-        runFlywheel(launchVelocity, distance);
+        //runFlywheel(launchVelocity, distance);
 
 
         // Set all current values used to their last counterparts for predictive calculations in the next loop
@@ -209,7 +209,7 @@ public class Turret {
         //launchVelocityMultiplier = (((distance - minDistance) / (maxDistance - minDistance)) * ((maxVelocityMultiplier - minVelocityMultiplier))) + minVelocityMultiplier;
 
         // Runs the flywheel motors to the calculated launch velocity
-        runFlywheel(launchVelocity, distance);
+        //runFlywheel(launchVelocity, distance);
     }
 
     private void getNextPose(double lastVX, double lastVY, double lastVHeading, double x, double y, double heading, double vx, double vy, double vHeading, double deltaT) {

@@ -105,7 +105,7 @@ public class MainTeleOP extends LinearOpMode {
             double vy = follower.localizer.velocity().vy;
             double vHeading = follower.localizer.velocity().omega;
 
-            turret.target(rx, ry, heading); // Calculate turret angle for SOTM (pre-compensated for translational velocity)
+            turret.target(rx, ry, heading); // Calculate turret angle
 
             // Calculate drive powers for field centric control based on joystick input and robot heading, using Pedro's field centric driving
             DrivePowers powers = ManualDrive.fieldCentric(
@@ -147,7 +147,7 @@ public class MainTeleOP extends LinearOpMode {
             }
 
             // Stop feeder if the blocker is moving
-            if (convertEncoder(stopperEncoder.getVoltage()) <= 119 || convertEncoder(stopperEncoder.getVoltage()) >= 181){
+            if (convertEncoder(stopperEncoder.getVoltage()) <= 122 || convertEncoder(stopperEncoder.getVoltage()) >= 179){
                 feeder.setPower(desiredFeedPower);
             }
             else {
