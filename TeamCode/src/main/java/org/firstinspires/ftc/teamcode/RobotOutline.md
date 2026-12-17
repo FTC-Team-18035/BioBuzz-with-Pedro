@@ -12,7 +12,7 @@
 - servo0- "turretAzimuthA"
 - servo1- null
 - servo2- "turretAzimuthB"
-- servo3- null
+- servo3- "stopper" (Needs moved to exhub I think)
 - servo4- "shooterAngleA"
 - servo5- "shooterAngleB"
 

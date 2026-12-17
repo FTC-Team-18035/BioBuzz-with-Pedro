@@ -78,7 +78,7 @@ public class MainTeleOP extends LinearOpMode {
        // if (StoredData.autoWasRun) {
          //   follower.setPose(StoredData.lastAutoPose); // use last pose of Auto to set starting position
         //} else{
-            follower.setPose(new Pose(START_X, START_Y, Math.toRadians(START_HEADING))); // Set robot's starting pose on field TODO: Make automatic using Limelight
+            follower.setPose(new Pose(48, 6.5, Math.toRadians(90))); // Set robot's starting pose on field TODO: Make automatic using Limelight
        // }
 
         turret.initialize(); // Zero the turret and hood
@@ -101,9 +101,6 @@ public class MainTeleOP extends LinearOpMode {
             double rx = follower.localizer.pose().x();
             double ry = follower.localizer.pose().y();
             double heading = Math.toDegrees(follower.localizer.pose().heading());
-            double vx = follower.localizer.velocity().vx;
-            double vy = follower.localizer.velocity().vy;
-            double vHeading = follower.localizer.velocity().omega;
 
             turret.target(rx, ry, heading); // Calculate turret angle
 
