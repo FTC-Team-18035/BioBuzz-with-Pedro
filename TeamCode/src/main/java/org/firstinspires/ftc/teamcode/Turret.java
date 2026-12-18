@@ -58,14 +58,8 @@ public class Turret {
 
     public double degrees;
 
-    public static double kP = 0.0004; // Proportional gain for shooter
-    private double kI = 0;
-    public static double kF = 0.15; // Feedforward gain for shooter
-    public static double kD = 0.00001; // Derivative gain for shooter
-
-    Controller flywheelPIDController = Controller.pid(kP, kI, kD);;
-    Controller flywheelFeedforward = Controller.staticFeedforward(kF);
-    Controller flywheelPIDFController = Controller.sum(flywheelPIDController, flywheelFeedforward);
+    public static double kP = 0.0025; // Proportional gain for shooter
+    public static double kF = 0.0004345; // Feedforward gain for shooter
 
     private double minDistance = 30.48;
     private double maxDistance = 218.44;
@@ -236,8 +230,12 @@ public class Turret {
 
         // Set the flywheel motor controllers to the correct calculated velocity
 
-        double curVelocity = -flywheelA.getVelocity();
-        double curPower = flywheelPIDFController.calculate(curVelocity, launchTPS);
+        double curVelocity = -flywheelB.getVelocity();
+        double error = launchTPS - curVelocity;
+
+        double ffPower = kF * launchTPS;
+        double pPower = kP * error;
+        double curPower = ffPower + pPower;
 
         flywheelA.setPower(curPower);
         flywheelB.setPower(curPower);

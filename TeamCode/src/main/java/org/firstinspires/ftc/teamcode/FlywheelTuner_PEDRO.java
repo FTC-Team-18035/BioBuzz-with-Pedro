@@ -112,7 +112,7 @@ public class FlywheelTuner_PEDRO extends LinearOpMode {
 
             // Sends calculated power value to the motors
             flywheelA.setPower(curPower);
-            //flywheelB.setPower(0);
+            flywheelB.setPower(curPower);
 
             shooterAngleA.setPosition(launchAngle);
             shooterAngleB.setPosition(launchAngle);

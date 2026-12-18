@@ -144,12 +144,12 @@ public class MainTeleOP extends LinearOpMode {
             }
 
             // Stop feeder if the blocker is moving
-            if (convertEncoder(stopperEncoder.getVoltage()) <= 122 || convertEncoder(stopperEncoder.getVoltage()) >= 179){
+            //if (convertEncoder(stopperEncoder.getVoltage()) <= 122 || convertEncoder(stopperEncoder.getVoltage()) >= 179){
                 feeder.setPower(desiredFeedPower);
-            }
-            else {
-                feeder.setPower(0); //TODO: Determine if this should be reversed really quickly while it's moving
-            }
+            //}
+            //else {
+               // feeder.setPower(0); //TODO: Determine if this should be reversed really quickly while it's moving
+            //}
 
 
             //Update flower picker position
