@@ -5,7 +5,7 @@ import com.qualcomm.robotcore.hardware.AnalogInput;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
-import com.qualcomm.robotcore.hardware.PIDFCoefficients;
+import com.pedropathing.controllers.Controller;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
@@ -58,9 +58,15 @@ public class Turret {
 
     public double degrees;
 
-    private double kP = 5.611;
-    private double kF = 2.3030;
-    private double kD = 2.4;
+    public static double kP = 0.0004; // Proportional gain for shooter
+    private double kI = 0;
+    public static double kF = 0.15; // Feedforward gain for shooter
+    public static double kD = 0.00001; // Derivative gain for shooter
+
+    Controller flywheelPIDController = Controller.pid(kP, kI, kD);;
+    Controller flywheelFeedforward = Controller.staticFeedforward(kF);
+    Controller flywheelPIDFController = Controller.sum(flywheelPIDController, flywheelFeedforward);
+
     private double minDistance = 30.48;
     private double maxDistance = 218.44;
     public static double minVelocityMultiplier = 2.4;
@@ -86,13 +92,9 @@ public class Turret {
         flywheelB = hardwareMap.get(DcMotorEx.class, "flywheelB");
 
         // Configure shooter motors, servos, and PIDF controllers
-        flywheelA.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
+        flywheelA.setMode(DcMotorEx.RunMode.RUN_WITHOUT_ENCODER);
         flywheelA.setDirection(DcMotorEx.Direction.REVERSE);
-        flywheelB.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
-
-        PIDFCoefficients pidfCoefficients = new PIDFCoefficients(kP, 0, kD, kF);
-        flywheelA.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, pidfCoefficients);
-        flywheelB.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, pidfCoefficients);
+        flywheelB.setMode(DcMotorEx.RunMode.RUN_WITHOUT_ENCODER);
 
         this.turretAzimuthA = hardwareMap.get(Servo.class, "turretAzimuthA");
         this.turretAzimuthB = hardwareMap.get(Servo.class, "turretAzimuthB");
@@ -103,8 +105,8 @@ public class Turret {
 
     public void initialize() {
 
-        flywheelA.setVelocity(0);
-        flywheelB.setVelocity(0);
+        flywheelA.setPower(0);
+        flywheelB.setPower(0);
 
         turretAzimuthA.setPosition(.5);
         turretAzimuthB.setPosition(.5);
@@ -151,10 +153,10 @@ public class Turret {
         setHoodAngle(launchAngle);
 
         // Scale the launch velocity multiplier based on the robot's distance to the hive
-        //launchVelocityMultiplier = (((distance - minDistance) / (maxDistance - minDistance)) * ((maxVelocityMultiplier - minVelocityMultiplier))) + minVelocityMultiplier;
+        launchVelocityMultiplier = (((distance - minDistance) / (maxDistance - minDistance)) * ((maxVelocityMultiplier - minVelocityMultiplier))) + minVelocityMultiplier;
 
         // Runs the flywheel motors to the calculated launch velocity
-        //runFlywheel(launchVelocity, distance);
+        runFlywheel(launchVelocity, launchVelocityMultiplier);
 
 
         // Set all current values used to their last counterparts for predictive calculations in the next loop
@@ -196,10 +198,10 @@ public class Turret {
         setHoodAngle(launchAngle);
 
         // Scale the launch velocity multiplier based on the robot's distance to the hive
-        //launchVelocityMultiplier = (((distance - minDistance) / (maxDistance - minDistance)) * ((maxVelocityMultiplier - minVelocityMultiplier))) + minVelocityMultiplier;
+        launchVelocityMultiplier = (((distance - minDistance) / (maxDistance - minDistance)) * ((maxVelocityMultiplier - minVelocityMultiplier))) + minVelocityMultiplier;
 
         // Runs the flywheel motors to the calculated launch velocity
-        //runFlywheel(launchVelocity, distance);
+        runFlywheel(launchVelocity, launchVelocityMultiplier);
     }
 
     private void getNextPose(double lastVX, double lastVY, double lastVHeading, double x, double y, double heading, double vx, double vy, double vHeading, double deltaT) {
@@ -233,8 +235,12 @@ public class Turret {
         // double launchTPS = (launchVelocity * launchAdditive)/(7.2*Math.PI);
 
         // Set the flywheel motor controllers to the correct calculated velocity
-        flywheelA.setVelocity(launchTPS);
-        flywheelB.setVelocity(launchTPS);
+
+        double curVelocity = -flywheelA.getVelocity();
+        double curPower = flywheelPIDFController.calculate(curVelocity, launchTPS);
+
+        flywheelA.setPower(curPower);
+        flywheelB.setPower(curPower);
 
     }
 
