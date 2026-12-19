@@ -207,12 +207,14 @@ public class Turret {
         timeToGoal = (distance*2.54)/(Math.cos(Math.toRadians(launchAngle))*launchVelocity);
 
         // Use the time to goal to figure out the next pose that far into the future
-        nextX = x + (vx)*timeToGoal + (.5)*((vx-lastVX)/deltaT)*Math.pow(timeToGoal, 2);
-        nextY = y + (vy)*timeToGoal + (.5)*((vy-lastVY)/deltaT)*Math.pow(timeToGoal, 2);
-        nextHeading = heading + (vHeading)*timeToGoal + (.5)*((vHeading-lastVHeading)/deltaT)*Math.pow(timeToGoal, 2);
+        nextX = x + (vx)*timeToGoal; //+ (.5)*((vx-lastVX)/deltaT)*Math.pow(timeToGoal, 2);
+        nextY = y + (vy)*timeToGoal; //+ (.5)*((vy-lastVY)/deltaT)*Math.pow(timeToGoal, 2);
+        nextHeading = heading;// + (vHeading)*timeToGoal; //+ (.5)*((vHeading-lastVHeading)/deltaT)*Math.pow(timeToGoal, 2);
 
-        nextVX = vx + ((vx-lastVX)/deltaT)*timeToGoal;
-        nextVY = vy + ((vy-lastVY)/deltaT)*timeToGoal;
+        nextVX = vx;// + ((vx-lastVX)/deltaT)*timeToGoal;
+        nextVY = vy;// + ((vy-lastVY)/deltaT)*timeToGoal;
+        telemetry.addData("Predicted X offset", nextX - x);
+        telemetry.addData("Predicted Y offset", nextY - y);
     }
 
     private double convertEncoder(double encoderValue) {
@@ -262,24 +264,34 @@ public class Turret {
         // Normalize the target angle to be from 0 to 360 degrees
         targetAngle = normalizeAngle(targetAngle);
 
+        azimuth = normalizeAngle(azimuth); //added to get actual servo position and not what it's supposed to be at
+
+
+
         // Detect the azimuth attempting to cross the 0-360 boundary directly and override to wrap around
-        if (currentState == turretState.TRACKING && ((lastTargetAngle >= 358) && (targetAngle <= 3))) {
-            currentState = turretState.WRAPPINGPOS;
-        }
-        if (currentState == turretState.TRACKING && ((lastTargetAngle <= 3) && (targetAngle >= 358))) {
-            currentState = turretState.WRAPPINGNEG;
-        }
-
-        // Set the azimuth servos to 180 degrees (forcing it to take the long route) until it is within the range.
-        if (currentState == turretState.WRAPPINGPOS) {
-            servoPosition = 0.48;
-            turretAzimuthA.setPosition(servoPosition);
-            turretAzimuthB.setPosition(servoPosition);
-
-            if (azimuth <= 180) {
-                currentState = turretState.TRACKING;
+        if (currentState == turretState.TRACKING) {
+            double angleDifference = targetAngle - azimuth; //using this to determine how far apart the target and current positions are
+            if (angleDifference < -180){
+                currentState = turretState.WRAPPINGPOS;
             }
+            else if (angleDifference > 180){
+
+                currentState = turretState.WRAPPINGNEG;
+            }
+
         }
+
+       // Set the azimuth servos to 180 degrees (forcing it to take the long route) until it is within the range.
+       if (currentState == turretState.WRAPPINGPOS) {
+           servoPosition = 0.48;
+           turretAzimuthA.setPosition(servoPosition);
+           turretAzimuthB.setPosition(servoPosition);
+
+           if (azimuth <= 180) {
+               currentState = turretState.TRACKING;
+           }
+           return;
+       }
 
         if (currentState == turretState.WRAPPINGNEG) {
             servoPosition = 0.52;
@@ -289,6 +301,7 @@ public class Turret {
             if (azimuth >= 180) {
                 currentState = turretState.TRACKING;
             }
+            return;
         }
 
         // Standard tracking uses the continuous 0-to-1 servo range.
@@ -304,11 +317,10 @@ public class Turret {
         if (Double.isNaN(angle)) {
             angle = 180;
         }
+        angle %=360;
+
         if (angle < 0) {
             angle += 360;
-        }
-        if (angle > 360) {
-            angle -= 360;
         }
         return angle;
     }
@@ -346,6 +358,7 @@ public class Turret {
         telemetry.addData( "hive",ty);
         telemetry.addData( "launch velocity multiplier", launchVelocityMultiplier);
         telemetry.addData( "hood position", launchAngle);
-
+        telemetry.addData("deltaT", deltaT);
+        telemetry.addData("last target", lastTargetAngle);
     }
 }
