@@ -171,11 +171,15 @@ public class MainTeleOP extends LinearOpMode {
 
 
             // Manual relocalization points
-            if (gamepad1.dpadLeftWasPressed()) {
-                follower.setPose(new Pose(12, 12, Math.toRadians(90))); // Replace with the actual position (by flower close to operators?)
-            }
             if (gamepad1.dpadRightWasPressed()) {
-                follower.setPose(new Pose(12, 12, Math.toRadians(90))); // Replace with the actual position (in corner by garden?)
+                follower.setPose(new Pose(6.125, 59.375, 0)); // In corner between wall and flower, in front of operators. Back to operator wall
+                follower.localizer.update();
+                follower.update();
+            }
+            if (gamepad1.dpadLeftWasPressed()) {
+                follower.setPose(new Pose(6.125, 137.625, 0)); // In wall corner, left side of operators. Back to operator wall
+                follower.localizer.update();
+                follower.update();
             }
 
             // measure intake current draw for display

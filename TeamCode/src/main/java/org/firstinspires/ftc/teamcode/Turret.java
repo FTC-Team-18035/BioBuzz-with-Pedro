@@ -338,8 +338,8 @@ public class Turret {
     }
 
     public void stopFlywheel() {
-        flywheelA.setVelocity(0);
-        flywheelB.setVelocity(0);
+        flywheelA.setPower(0);
+        flywheelB.setPower(0);
     }
     
     public void updateTelemetry() {
