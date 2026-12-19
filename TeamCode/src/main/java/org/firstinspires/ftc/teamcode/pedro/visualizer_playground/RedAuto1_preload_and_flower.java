@@ -1,8 +1,11 @@
+//Shoots preloads, picks from flower, shoots again, and parks in the near side of the loading zone
+
 package org.firstinspires.ftc.teamcode.pedro.visualizer_playground;
 
 import static com.pedropathing.ivy.Scheduler.schedule;
 import static com.pedropathing.ivy.commands.Commands.instant;
 import static com.pedropathing.ivy.commands.Commands.waitMs;
+import static com.pedropathing.ivy.commands.Commands.waitUntil;
 import static com.pedropathing.ivy.groups.Groups.parallel;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
@@ -28,6 +31,7 @@ import com.pedropathing.api.PoseFactory;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.ivy.Command;
 import com.pedropathing.ivy.Scheduler;
+import com.pedropathing.ivy.commands.Commands;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
@@ -63,7 +67,6 @@ public class RedAuto1_preload_and_flower extends OpMode {
      * These are public static to be able to change via FTC Dashboard
      */
     public static double preloadShootTime = 500; // ms delay of auto routine to shoot preload
-    public static double waitForFlywheel = 2000; // ms delay of auto routine to shoot preload
    // public static double flowerPickTime = 1000; // ms delay of auto routine to pick flower
   //  public static double moveFlowerPicker = 200; // ms delay of auto routine to lower/raise flowerpicker
 
@@ -75,7 +78,7 @@ public class RedAuto1_preload_and_flower extends OpMode {
     // StartA position is touching the wall and aimed/centered at the hiveA
     private final Pose startA = poseFactory.of(START_X, START_Y, START_HEADING);
     // Move away from wall and prepare to shoot preload
-    private final Pose shootA = poseFactory.of(SHOOTA_X, SHOOTA_Y, SHOOTA_HEADING);
+    private final Pose shootA = poseFactory.of(START_X, SHOOTA_Y, SHOOTA_HEADING);
     // Proceed to flowerA in an arc
     private final Pose alignFlowerA = poseFactory.of(ALIGNFLOWER_X, ALIGNFLOWER_Y, ALIGNFLOWER_HEADING);
     private final Pose point2Control1 = poseFactory.of(58, 36, 0);
@@ -83,19 +86,22 @@ public class RedAuto1_preload_and_flower extends OpMode {
     // Proceed to flowerA after picker/intake engaged
     private final Pose pickFlowerA = poseFactory.of(PICKFLOWER_X, PICKFLOWER_Y, PICKFLOWER_HEADING);
     // Return to shooting position in front of hiveA
-    private final Pose shootSecondTime = poseFactory.of(SHOOTA_X, SHOOTA_Y, SHOOTA_HEADING);
+    private final Pose shootSecondTime = poseFactory.of(START_X, SHOOTA_Y, SHOOTA_HEADING);
+
+    private final Pose parkBack = poseFactory.of(12, 101, Math.toRadians(90));
+
+    private final Pose parkBackWaypoint = poseFactory.of(24, 12, Math.toRadians(90));
 
 
     // Autonomous routine command sequence
     public Command autoRoutine() {
         return sequential(
-                follow(follower, startA_shootA()),
-
                 // shooting actions here - these are written as Commands instead of our normal JAVA
                 instant(() -> {
-                    turret.target(SHOOTA_X, SHOOTA_Y, SHOOTA_HEADING);
+                    turret.target(START_X, SHOOTA_Y, SHOOTA_HEADING);
                 }),
-                waitMs(waitForFlywheel), // wait for flywheel spinup
+                // wait for flywheel spinup
+                waitUntil(() -> turret.atSpeed(2160)),
                 instant(()-> {
                     feeder.setPower(1);
                     intake.setPower(1);
@@ -125,21 +131,20 @@ public class RedAuto1_preload_and_flower extends OpMode {
            //     follow(follower, pickFlowerA_alignFlowerA()),
            //     raiseFlowerPicker(),
            //     waitMs(moveFlowerPicker),
-
-
                 follow(follower, alignFlowerA_shootSecondTime()),
                 // shooting actions again
                 instant(() -> {
-                    turret.target(SHOOTA_X, SHOOTA_Y, SHOOTA_HEADING);
+                    turret.target(START_X, SHOOTA_Y, SHOOTA_HEADING);
                 }),
-                waitMs(waitForFlywheel),  // wait for flywheel spinup
+                waitUntil(() -> turret.atSpeed(2000)),  // wait for flywheel spinup
                 instant(()-> {
                     feeder.setPower(1);
                     intake.setPower(1);
                 }),
                 waitMs(preloadShootTime), // waits for all balls to exit
-                stopShooter()    // shuts down feeder and flywheel to end routine
-
+                stopShooter(),    // shuts down feeder and flywheel to end routine
+                follow(follower, shootA_parkBackWaypoint()),
+                follow(follower, shootA_parkBack())
                 // end of autonomous actions
         );
     }
@@ -168,7 +173,6 @@ public class RedAuto1_preload_and_flower extends OpMode {
             instant(()->intake.setPower(0))
         );
     }
-
 
     @Override
     public void init() {
@@ -225,7 +229,7 @@ public class RedAuto1_preload_and_flower extends OpMode {
     }
 
     public Path shootA_alignFlowerA() {   // align to flower before lowering flowerpicker
-        return Paths.curve(shootA, point2Control1, point2Control2, alignFlowerA).tangent();
+        return Paths.line(startA, alignFlowerA).linear(startA, alignFlowerA);
     }
 
     public Path alignFlowerA_pickFlowerA() {   // move to pick flower
@@ -238,6 +242,14 @@ public class RedAuto1_preload_and_flower extends OpMode {
 
     public Path alignFlowerA_shootSecondTime() {   // return to score in hiveA
         return Paths.line(alignFlowerA, shootSecondTime).linear(alignFlowerA, shootSecondTime);
+    }
+
+    public Path shootA_parkBackWaypoint() {
+        return Paths.line(shootA, parkBackWaypoint).linear(shootA, parkBackWaypoint);
+    }
+
+    public Path shootA_parkBack() {
+        return Paths.line(parkBackWaypoint, parkBack).linear(parkBackWaypoint, parkBack);
     }
 }
 

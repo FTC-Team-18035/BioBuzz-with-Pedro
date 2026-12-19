@@ -66,6 +66,8 @@ public class Turret {
     public static double minVelocityMultiplier = 2.4;
     public static double maxVelocityMultiplier = 2.9;
     public double launchVelocityMultiplier = 2.2;
+    public double launchTPS;
+    public boolean atSpeed;
 
     public enum turretState {
         TRACKING,
@@ -226,7 +228,7 @@ public class Turret {
         /*
         The following line converts the output of the Trajectory class (cm/s) into output acceptable to the flywheel PIDF controller (ticks per second).
          */
-        double launchTPS = ((launchVelocity * 28) / (7.2 * Math.PI)) * launchVelocityMultiplier;
+        launchTPS = ((launchVelocity * 28) / (7.2 * Math.PI)) * launchVelocityMultiplier;
 
         // double launchTPS = (launchVelocity * launchAdditive)/(7.2*Math.PI);
 
@@ -337,6 +339,16 @@ public class Turret {
         }
     }
 
+    public boolean atSpeed(double speed) {
+        if (Math.abs(-flywheelB.getVelocity() - speed) <= 100) {
+            atSpeed = true;
+        }
+        else {
+            atSpeed = false;
+        }
+        return atSpeed;
+    }
+
     public void stopFlywheel() {
         flywheelA.setPower(0);
         flywheelB.setPower(0);
@@ -345,7 +357,8 @@ public class Turret {
     public void updateTelemetry() {
         // add all values to display in the main OpMode telemetry que
         telemetry.addData("Pollen TOF", timeToGoal);
-        telemetry.addData( "Launch TPS", ((launchVelocity * 28) / (7.2 * Math.PI)) * launchVelocityMultiplier);
+        telemetry.addData( "Launch TPS", launchTPS);
+        telemetry.addData("Current flywheel velocity", -flywheelB.getVelocity());
         telemetry.addData( "azimuth encoder", azimuth);
         telemetry.addData( "azimuth state", currentState);
         telemetry.addData( "last target angle", lastTargetAngle);
