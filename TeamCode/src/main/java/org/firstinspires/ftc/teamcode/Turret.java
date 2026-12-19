@@ -45,9 +45,16 @@ public class Turret {
     public double nextHeading;
     public double nextVX;
     public double nextVY;
-    public double lastVX = 0;
-    public double lastVY = 0;
-    public double lastVHeading = 0;
+    public double lastVX[] = {0,0,0};
+    public double lastVY[] = {0,0,0};
+    public double lastVHeading[] = {0,0,0};
+    private double lastVXAvg;
+    private double lastVYAvg;
+    private double lastVHeadingAvg;
+    public static double lastVHeadingLoops = 4;
+    public static double lastVXLoops = 4;
+    public static double lastVYLoops = 4;
+    public double lastVHeadingAvg = 0;
     private DcMotorEx flywheelA;
     private DcMotorEx flywheelB;
     public Servo turretAzimuthA;
@@ -119,8 +126,13 @@ public class Turret {
         deltaT = currentTime-lastTime;
         azimuth = convertEncoder(azimuthEncoder.getVoltage());
 
+        // Smooth the robot's velocity readings to reduce jitter for predictive tracking
+        lastVHeadingAvg = Math.sum(lastVHeading)/lastVHeading.length;
+        lastVXAvg = Math.sum(lastVX)/lastVX.length;
+        lastVYAvg = Math.sum(lastVY)/lastVY.length;
+
         // Predict the robot's next pose
-        getNextPose(lastVX, lastVY, lastVHeading, rx, ry, heading, vx, vy, vHeading, deltaT);
+        getNextPose(lastVXAvg, lastVYAvg, lastVHeadingAvg, rx, ry, heading, vx, vy, vHeading, deltaT);
 
         // Figure out which hive to target based on the robot's position
         if (nextY <= centerline) {
@@ -153,12 +165,13 @@ public class Turret {
 
         // Runs the flywheel motors to the calculated launch velocity
         runFlywheel(launchVelocity, launchVelocityMultiplier);
-
+        
 
         // Set all current values used to their last counterparts for predictive calculations in the next loop
-        lastVX = vx;
-        lastVY = vy;
-        lastVHeading = vHeading;
+
+        updateLastVX(vx);
+        updateLastVY(vy);
+        updateLastVHeading(vHeading);
         lastAzimuth = azimuth;
         lastTargetAngle = normalizeAngle(targetAngle);
         lastTime = currentTime;
@@ -209,9 +222,9 @@ public class Turret {
         timeToGoal = (distance*2.54)/(Math.cos(Math.toRadians(launchAngle))*launchVelocity);
 
         // Use the time to goal to figure out the next pose that far into the future
-        nextX = x + (vx)*timeToGoal; //+ (.5)*((vx-lastVX)/deltaT)*Math.pow(timeToGoal, 2);
-        nextY = y + (vy)*timeToGoal; //+ (.5)*((vy-lastVY)/deltaT)*Math.pow(timeToGoal, 2);
-        nextHeading = heading;// + (vHeading)*timeToGoal; //+ (.5)*((vHeading-lastVHeading)/deltaT)*Math.pow(timeToGoal, 2);
+        nextX = x + (vx)*timeToGoal + (.5)*((vx-lastVX)/deltaT)*Math.pow(timeToGoal, 2);
+        nextY = y + (vy)*timeToGoal + (.5)*((vy-lastVY)/deltaT)*Math.pow(timeToGoal, 2);
+        nextHeading = heading + (vHeading)*timeToGoal; //+ (.5)*((vHeading-lastVHeading)/deltaT)*Math.pow(timeToGoal, 2);
 
         nextVX = vx;// + ((vx-lastVX)/deltaT)*timeToGoal;
         nextVY = vy;// + ((vy-lastVY)/deltaT)*timeToGoal;
@@ -219,6 +232,36 @@ public class Turret {
         telemetry.addData("Predicted Y offset", nextY - y);
     }
 
+    private void updateLastVHeading(double vHeading) {
+        // Shift all values in the array down one index
+        for (int i = 0; i < lastVHeadingLoops - 1; i++) {
+            lastVHeading[i + 1] = lastVHeading[i];
+        }
+
+        // Add the new value to the start of the array
+        lastVHeading[0] = vHeading;
+    }
+
+    private void updateLastVX(double vx) {
+        // Shift all values in the array down one index
+        for (int i = 0; i < lastVXLoops - 1; i++) {
+            lastVX[i + 1] = lastVX[i];
+        }
+
+        // Add the new value to the start of the array
+        lastVX[0] = vx;
+    }
+
+    private void updateLastVY(double vy) {
+        // Shift all values in the array down one index
+        for (int i = 0; i < lastVYLoops - 1; i++) {
+            lastVY[i + 1] = lastVY[i];
+        }
+
+        // Add the new value to the start of the array
+        lastVY[0] = vy;
+    }
+ 
     private double convertEncoder(double encoderValue) {
         degrees = 360-((encoderValue/3.3)*360);
         return degrees;
