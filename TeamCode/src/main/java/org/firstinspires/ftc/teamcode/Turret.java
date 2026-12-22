@@ -2,10 +2,8 @@ package org.firstinspires.ftc.teamcode;
 
 import com.acmerobotics.dashboard.config.Config;
 import com.qualcomm.robotcore.hardware.AnalogInput;
-import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
-import com.pedropathing.controllers.Controller;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
@@ -51,10 +49,13 @@ public class Turret {
     private double lastVXAvg;
     private double lastVYAvg;
     private double lastVHeadingAvg;
+    private double lastVXSum = 0;
+    private double lastVYSum = 0;
+    private double lastVHeadingSum = 0;
     public static double lastVHeadingLoops = 4;
     public static double lastVXLoops = 4;
     public static double lastVYLoops = 4;
-    public double lastVHeadingAvg = 0;
+    // public double lastVHeadingAvg = 0;  //  double declaration
     private DcMotorEx flywheelA;
     private DcMotorEx flywheelB;
     public Servo turretAzimuthA;
@@ -127,9 +128,9 @@ public class Turret {
         azimuth = convertEncoder(azimuthEncoder.getVoltage());
 
         // Smooth the robot's velocity readings to reduce jitter for predictive tracking
-        lastVHeadingAvg = Math.sum(lastVHeading)/lastVHeading.length;
-        lastVXAvg = Math.sum(lastVX)/lastVX.length;
-        lastVYAvg = Math.sum(lastVY)/lastVY.length;
+        lastVHeadingAvg = lastVHeadingSum/lastVHeading.length;  // moved sum to update method
+        lastVXAvg = lastVXSum/lastVX.length;
+        lastVYAvg = lastVYSum/lastVY.length;
 
         // Predict the robot's next pose
         getNextPose(lastVXAvg, lastVYAvg, lastVHeadingAvg, rx, ry, heading, vx, vy, vHeading, deltaT);
@@ -165,7 +166,7 @@ public class Turret {
 
         // Runs the flywheel motors to the calculated launch velocity
         runFlywheel(launchVelocity, launchVelocityMultiplier);
-        
+
 
         // Set all current values used to their last counterparts for predictive calculations in the next loop
 
@@ -234,18 +235,21 @@ public class Turret {
 
     private void updateLastVHeading(double vHeading) {
         // Shift all values in the array down one index
+        lastVHeadingSum = 0;  // clear value
         for (int i = 0; i < lastVHeadingLoops - 1; i++) {
             lastVHeading[i + 1] = lastVHeading[i];
+            lastVHeadingSum += lastVHeading[i];
         }
-
         // Add the new value to the start of the array
         lastVHeading[0] = vHeading;
     }
 
     private void updateLastVX(double vx) {
         // Shift all values in the array down one index
+        lastVXSum = 0;  // clear value
         for (int i = 0; i < lastVXLoops - 1; i++) {
             lastVX[i + 1] = lastVX[i];
+            lastVXSum += lastVX[i];
         }
 
         // Add the new value to the start of the array
@@ -254,19 +258,21 @@ public class Turret {
 
     private void updateLastVY(double vy) {
         // Shift all values in the array down one index
+        lastVYSum = 0;  // clear value
         for (int i = 0; i < lastVYLoops - 1; i++) {
             lastVY[i + 1] = lastVY[i];
+            lastVYSum += lastVY[i];
         }
 
         // Add the new value to the start of the array
         lastVY[0] = vy;
     }
- 
+
     private double convertEncoder(double encoderValue) {
         degrees = 360-((encoderValue/3.3)*360);
         return degrees;
     }
-    
+
     private void runFlywheel(double launchVelocity, double launchVelocityMultiplier) {
         /*
         The following line converts the output of the Trajectory class (cm/s) into output acceptable to the flywheel PIDF controller (ticks per second).
@@ -326,17 +332,17 @@ public class Turret {
 
         }
 
-       // Set the azimuth servos to 180 degrees (forcing it to take the long route) until it is within the range.
-       if (currentState == turretState.WRAPPINGPOS) {
-           servoPosition = 0.48;
-           turretAzimuthA.setPosition(servoPosition);
-           turretAzimuthB.setPosition(servoPosition);
+        // Set the azimuth servos to 180 degrees (forcing it to take the long route) until it is within the range.
+        if (currentState == turretState.WRAPPINGPOS) {
+            servoPosition = 0.48;
+            turretAzimuthA.setPosition(servoPosition);
+            turretAzimuthB.setPosition(servoPosition);
 
-           if (azimuth <= 180) {
-               currentState = turretState.TRACKING;
-           }
-           return;
-       }
+            if (azimuth <= 180) {
+                currentState = turretState.TRACKING;
+            }
+            return;
+        }
 
         if (currentState == turretState.WRAPPINGNEG) {
             servoPosition = 0.52;
@@ -396,7 +402,7 @@ public class Turret {
         flywheelA.setPower(0);
         flywheelB.setPower(0);
     }
-    
+
     public void updateTelemetry() {
         // add all values to display in the main OpMode telemetry que
         telemetry.addData("Pollen TOF", timeToGoal);
