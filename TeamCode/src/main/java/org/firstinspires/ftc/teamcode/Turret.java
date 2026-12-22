@@ -43,9 +43,13 @@ public class Turret {
     public double nextHeading;
     public double nextVX;
     public double nextVY;
-    public double lastVX[] = {0,0,0};
-    public double lastVY[] = {0,0,0};
-    public double lastVHeading[] = {0,0,0};
+    public double lastVX[] = {0,0,0,0,0};
+    public double lastVY[] = {0,0,0,0,0};
+    public double lastVHeading[] = {0,0,0,0,0};
+    public static double VXLoPass = 1;
+    public static double VYLoPass = 1;
+    public static double VHeadingLoPass = 15;
+
     private double lastVXAvg;
     private double lastVYAvg;
     private double lastVHeadingAvg;
@@ -55,7 +59,6 @@ public class Turret {
     public static double lastVHeadingLoops = 4;
     public static double lastVXLoops = 4;
     public static double lastVYLoops = 4;
-    // public double lastVHeadingAvg = 0;  //  double declaration
     private DcMotorEx flywheelA;
     private DcMotorEx flywheelB;
     public Servo turretAzimuthA;
@@ -165,7 +168,7 @@ public class Turret {
         launchVelocityMultiplier = (((distance - minDistance) / (maxDistance - minDistance)) * ((maxVelocityMultiplier - minVelocityMultiplier))) + minVelocityMultiplier;
 
         // Runs the flywheel motors to the calculated launch velocity
-        runFlywheel(launchVelocity, launchVelocityMultiplier);
+        //runFlywheel(launchVelocity, launchVelocityMultiplier);
 
 
         // Set all current values used to their last counterparts for predictive calculations in the next loop
@@ -233,17 +236,6 @@ public class Turret {
         telemetry.addData("Predicted Y offset", nextY - y);
     }
 
-    private void updateLastVHeading(double vHeading) {
-        // Shift all values in the array down one index
-        lastVHeadingSum = 0;  // clear value
-        for (int i = 0; i < lastVHeadingLoops - 1; i++) {
-            lastVHeading[i + 1] = lastVHeading[i];
-            lastVHeadingSum += lastVHeading[i];
-        }
-        // Add the new value to the start of the array
-        lastVHeading[0] = vHeading;
-    }
-
     private void updateLastVX(double vx) {
         // Shift all values in the array down one index
         lastVXSum = 0;  // clear value
@@ -253,6 +245,9 @@ public class Turret {
         }
 
         // Add the new value to the start of the array
+        if (vx <= VXLoPass){
+            vx = 0;
+        }
         lastVX[0] = vx;
     }
 
@@ -264,8 +259,25 @@ public class Turret {
             lastVYSum += lastVY[i];
         }
 
+        if (vy <= VYLoPass){
+            vy = 0;
+        }
         // Add the new value to the start of the array
         lastVY[0] = vy;
+    }
+
+    private void updateLastVHeading(double vHeading) {
+        // Shift all values in the array down one index
+        lastVHeadingSum = 0;  // clear value
+        for (int i = 0; i < lastVHeadingLoops - 1; i++) {
+            lastVHeading[i + 1] = lastVHeading[i];
+            lastVHeadingSum += lastVHeading[i];
+        }
+        if (vHeading <= VHeadingLoPass){
+            vHeading = 0;
+        }
+        // Add the new value to the start of the array
+        lastVHeading[0] = vHeading;
     }
 
     private double convertEncoder(double encoderValue) {
