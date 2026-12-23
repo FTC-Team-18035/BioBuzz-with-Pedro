@@ -4,6 +4,7 @@ import com.acmerobotics.dashboard.config.Config;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
+// Manually runs the turret to a target angle
 @TeleOp
 @Config
 public class TurretTester extends LinearOpMode {
