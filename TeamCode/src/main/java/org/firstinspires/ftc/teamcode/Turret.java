@@ -43,9 +43,12 @@ public class Turret {
     public double nextHeading;
     public double nextVX;
     public double nextVY;
-    public double lastVX[] = {0,0,0,0,0};
-    public double lastVY[] = {0,0,0,0,0};
-    public double lastVHeading[] = {0,0,0,0,0};
+    public double lastVX[] = {0,0,0,0,0,0,0,0,0};
+    public double lastVY[] = {0,0,0,0,0,0,0,0,0};
+    public double lastVHeading[] = {0,0,0,0,0,0,0,0,0};
+    public double lastVXTelemetry;
+    public double lastVYTelemetry;
+    public double lastVHeadingTelemetry;
     public static double VXLoPass = 1;
     public static double VYLoPass = 1;
     public static double VHeadingLoPass = 15;
@@ -56,9 +59,9 @@ public class Turret {
     private double lastVXSum = 0;
     private double lastVYSum = 0;
     private double lastVHeadingSum = 0;
-    public static double lastVHeadingLoops = 4;
-    public static double lastVXLoops = 4;
-    public static double lastVYLoops = 4;
+    public static double lastVHeadingLoops = 8;
+    public static double lastVXLoops = 8;
+    public static double lastVYLoops = 8;
     private DcMotorEx flywheelA;
     private DcMotorEx flywheelB;
     public Servo turretAzimuthA;
@@ -129,6 +132,9 @@ public class Turret {
         currentTime = loopTime.seconds();
         deltaT = currentTime-lastTime;
         azimuth = convertEncoder(azimuthEncoder.getVoltage());
+        lastVXTelemetry = vx;
+        lastVYTelemetry = vy;
+        lastVHeadingTelemetry = vHeading;
 
         // Smooth the robot's velocity readings to reduce jitter for predictive tracking
         lastVHeadingAvg = lastVHeadingSum/lastVHeading.length;  // moved sum to update method
@@ -168,7 +174,7 @@ public class Turret {
         launchVelocityMultiplier = (((distance - minDistance) / (maxDistance - minDistance)) * ((maxVelocityMultiplier - minVelocityMultiplier))) + minVelocityMultiplier;
 
         // Runs the flywheel motors to the calculated launch velocity
-        //runFlywheel(launchVelocity, launchVelocityMultiplier);
+        runFlywheel(launchVelocity, launchVelocityMultiplier);
 
 
         // Set all current values used to their last counterparts for predictive calculations in the next loop
@@ -223,7 +229,7 @@ public class Turret {
         distance = Math.sqrt(Math.pow((tx - x), 2) + Math.pow((ty - y), 2));
         launchVelocity = Trajectory.CalculateVelocity(distance);
         launchAngle = Trajectory.CalculateAngle(distance);
-        timeToGoal = (distance*2.54)/(Math.cos(Math.toRadians(launchAngle))*launchVelocity);
+        timeToGoal = (distance)/(Math.cos(Math.toRadians(launchAngle))*launchVelocity);
 
         // Use the time to goal to figure out the next pose that far into the future
         nextX = x + (vx)*timeToGoal + (.5)*((vx-lastVX)/deltaT)*Math.pow(timeToGoal, 2);
@@ -326,11 +332,6 @@ public class Turret {
     public void setAzimuthAngle(double targetAngle) {
         // Normalize the target angle to be from 0 to 360 degrees
         targetAngle = normalizeAngle(targetAngle);
-
-        azimuth = normalizeAngle(azimuth); //added to get actual servo position and not what it's supposed to be at
-
-
-
         // Detect the azimuth attempting to cross the 0-360 boundary directly and override to wrap around
         if (currentState == turretState.TRACKING) {
             double angleDifference = targetAngle - azimuth; //using this to determine how far apart the target and current positions are
@@ -341,7 +342,12 @@ public class Turret {
 
                 currentState = turretState.WRAPPINGNEG;
             }
-
+            // Standard tracking uses the continuous 0-to-1 servo range.
+            else {
+                servoPosition = targetAngle / 360.0;
+                turretAzimuthA.setPosition(servoPosition);
+                turretAzimuthB.setPosition(servoPosition);
+            }
         }
 
         // Set the azimuth servos to 180 degrees (forcing it to take the long route) until it is within the range.
@@ -364,14 +370,6 @@ public class Turret {
             if (azimuth >= 180) {
                 currentState = turretState.TRACKING;
             }
-            return;
-        }
-
-        // Standard tracking uses the continuous 0-to-1 servo range.
-        if (currentState == turretState.TRACKING) {
-            servoPosition = targetAngle / 360.0;
-            turretAzimuthA.setPosition(servoPosition);
-            turretAzimuthB.setPosition(servoPosition);
         }
     }
 
@@ -434,5 +432,8 @@ public class Turret {
         telemetry.addData( "hood position", launchAngle);
         telemetry.addData("deltaT", deltaT);
         telemetry.addData("last target", lastTargetAngle);
+        telemetry.addData("vx", lastVXTelemetry);
+        telemetry.addData("vy", lastVYTelemetry);
+        telemetry.addData("vHeading", lastVHeadingTelemetry);
     }
 }
