@@ -223,7 +223,7 @@ public class Turret {
         distance = Math.sqrt(Math.pow((tx - x), 2) + Math.pow((ty - y), 2));
         launchVelocity = Trajectory.CalculateVelocity(distance);
         launchAngle = Trajectory.CalculateAngle(distance);
-        timeToGoal = (distance*2.54)/(Math.cos(Math.toRadians(launchAngle))*launchVelocity);
+        timeToGoal = (distance)/(Math.cos(Math.toRadians(launchAngle))*launchVelocity);
 
         // Use the time to goal to figure out the next pose that far into the future
         nextX = x + (vx)*timeToGoal + (.5)*((vx-lastVX)/deltaT)*Math.pow(timeToGoal, 2);
@@ -304,7 +304,6 @@ public class Turret {
 
         flywheelA.setPower(curPower);
         flywheelB.setPower(curPower);
-
     }
 
     private void setHoodAngle(double launchAngle) {
@@ -326,22 +325,28 @@ public class Turret {
     public void setAzimuthAngle(double targetAngle) {
         // Normalize the target angle to be from 0 to 360 degrees
         targetAngle = normalizeAngle(targetAngle);
-
-        azimuth = normalizeAngle(azimuth); //added to get actual servo position and not what it's supposed to be at
-
-
+        azimuth = convertEncoder(azimuthEncoder.getVoltage());
 
         // Detect the azimuth attempting to cross the 0-360 boundary directly and override to wrap around
         if (currentState == turretState.TRACKING) {
             double angleDifference = targetAngle - azimuth; //using this to determine how far apart the target and current positions are
             if (angleDifference < -180){
                 currentState = turretState.WRAPPINGPOS;
+                return;
             }
+
             else if (angleDifference > 180){
-
                 currentState = turretState.WRAPPINGNEG;
+                return;
             }
 
+            else {
+                // Standard tracking if the turret is not going to wrap around
+                servoPosition = targetAngle / 360.0;
+                turretAzimuthA.setPosition(servoPosition);
+                turretAzimuthB.setPosition(servoPosition);
+                return;
+            }
         }
 
         // Set the azimuth servos to 180 degrees (forcing it to take the long route) until it is within the range.
@@ -364,22 +369,14 @@ public class Turret {
             if (azimuth >= 180) {
                 currentState = turretState.TRACKING;
             }
-            return;
-        }
-
-        // Standard tracking uses the continuous 0-to-1 servo range.
-        if (currentState == turretState.TRACKING) {
-            servoPosition = targetAngle / 360.0;
-            turretAzimuthA.setPosition(servoPosition);
-            turretAzimuthB.setPosition(servoPosition);
         }
     }
 
     private double normalizeAngle(double angle) {
-        // This comment is useless, the method is self explanatory
         if (Double.isNaN(angle)) {
             angle = 180;
         }
+
         angle %=360;
 
         if (angle < 0) {
