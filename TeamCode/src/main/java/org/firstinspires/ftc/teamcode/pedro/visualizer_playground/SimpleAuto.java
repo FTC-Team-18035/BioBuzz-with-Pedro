@@ -6,15 +6,39 @@ import static com.pedropathing.ivy.commands.Commands.waitMs;
 import static com.pedropathing.ivy.groups.Groups.parallel;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
+import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.ALIGNFLOWERB_HEADING;
+import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.ALIGNFLOWERB_X;
+import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.ALIGNFLOWERB_Y;
 import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.ALIGNFLOWER_HEADING;
 import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.ALIGNFLOWER_X;
 import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.ALIGNFLOWER_Y;
+import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.ALIGNGARDEN_HEADING;
+import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.ALIGNGARDEN_X;
+import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.ALIGNGARDEN_Y;
+import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.PARK_HEADING;
+import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.PARK_X;
+import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.PARK_Y;
+import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.PICKFLOWERB_HEADING;
+import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.PICKFLOWERB_X;
+import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.PICKFLOWERB_Y;
 import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.PICKFLOWER_HEADING;
 import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.PICKFLOWER_X;
 import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.PICKFLOWER_Y;
+import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.PICKGARDEN_HEADING;
+import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.PICKGARDEN_X;
+import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.PICKGARDEN_Y;
+import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.REPOSITIONA_HEADING;
+import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.REPOSITIONA_X;
+import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.REPOSITIONA_Y;
 import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.SHOOTA_HEADING;
 import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.SHOOTA_X;
 import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.SHOOTA_Y;
+import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.SHOOTB_HEADING;
+import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.SHOOTB_X;
+import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.SHOOTB_Y;
+import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.SHOOTD_HEADING;
+import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.SHOOTD_X;
+import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.SHOOTD_Y;
 import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.START_HEADING;
 import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.START_X;
 import static org.firstinspires.ftc.teamcode.pedro.visualizer_playground.CoordinatesOfValue.START_Y;
@@ -80,8 +104,15 @@ public class SimpleAuto extends OpMode {
     // Proceed to Flower after picker/intake engaged
     private final Pose pickFlowerA = poseFactory.of(PICKFLOWER_X, PICKFLOWER_Y, PICKFLOWER_HEADING);
     // Return to shooting position in front of Hive
-    private final Pose shootSecondTime = poseFactory.of(SHOOTA_X, SHOOTA_Y, SHOOTA_HEADING);
-
+    private final Pose shootSecondTime = poseFactory.of(SHOOTB_X, SHOOTB_Y, SHOOTB_HEADING);
+    private final Pose alignFlowerB = poseFactory.of(ALIGNFLOWERB_X, ALIGNFLOWERB_Y, ALIGNFLOWERB_HEADING);
+    private final Pose pickFlowerB = poseFactory.of(PICKFLOWERB_X, PICKFLOWERB_Y, PICKFLOWERB_HEADING);
+    private final Pose shootC = poseFactory.of(SHOOTB_X, SHOOTB_Y, SHOOTB_HEADING);
+    private final Pose repositionA = poseFactory.of(REPOSITIONA_X, REPOSITIONA_Y, REPOSITIONA_HEADING);
+    private final Pose alignGarden = poseFactory.of(ALIGNGARDEN_X, ALIGNGARDEN_Y, ALIGNGARDEN_HEADING);
+    private final Pose pickGarden = poseFactory.of(PICKGARDEN_X, PICKGARDEN_Y, PICKGARDEN_HEADING);
+    private final Pose shootD = poseFactory.of(SHOOTD_X, SHOOTD_Y, SHOOTD_HEADING);
+    private  final Pose park = poseFactory.of(PARK_X, PARK_Y, PARK_HEADING);
     private final Pose parkBack = poseFactory.of(12, 101, Math.toRadians(90));
     private final Pose parkBackWaypoint = poseFactory.of(24, 12, Math.toRadians(90));
 
@@ -104,7 +135,7 @@ public class SimpleAuto extends OpMode {
                 waitMs(preloadShootTime),  // waits for all balls to exit
                 stopShooter(), // This helper command does the same as below
                 //Park
-                follow(follower, shootA_parkBack())
+                follow(follower, shootD_park())
 
                 // end of autonomous actions
         );
@@ -209,12 +240,39 @@ public class SimpleAuto extends OpMode {
         return Paths.line(alignFlowerA, shootSecondTime).linear(alignFlowerA, shootSecondTime);
     }
 
-    public Path shootA_parkBackWaypoint() {
-        return Paths.line(shootA, parkBackWaypoint).linear(shootA, parkBackWaypoint);
+    public Path shootA_shootSecondTime() {
+        return Paths.line(shootA, shootSecondTime).linear(shootA, shootSecondTime);
     }
 
-    public Path shootA_parkBack() {
-        return Paths.line(parkBackWaypoint, parkBack).linear(parkBackWaypoint, parkBack);
+    public Path shootSecondTime_alignFlowerB() {
+        return Paths.line(shootSecondTime, alignFlowerB).linear(shootSecondTime, alignFlowerB);
     }
+
+    public Path alignFlowerB_pickFlowerB() {
+        return Paths.line(alignFlowerB, pickFlowerB).linear(alignFlowerB, pickFlowerB);
+    }
+
+    public Path pickFlowerB_shootC() {
+        return Paths.line(pickFlowerB, shootC).linear(pickFlowerB, shootC);
+    }
+
+    public Path shootC_repositionA() {
+        return Paths.line(shootC, repositionA).linear(shootC, repositionA);
+    }
+
+    public Path repositionA_alignGarden() {
+        return Paths.line(repositionA, pickGarden).linear(repositionA, pickGarden);
+    }
+
+    public Path pickGarden_shootD() {
+        return Paths.line(pickGarden, shootD).linear(pickGarden, shootD);
+    }
+    public Path shootD_park() {
+        return Paths.line(shootD, park).linear(shootD, park);
+    }
+
+  //  public Path shootA_parkBack() {
+  //      return Paths.line(parkBackWaypoint, parkBack).linear(parkBackWaypoint, parkBack);
+  //  }
 }
 
